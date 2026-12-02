@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Version](https://img.shields.io/badge/version-6.5.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Version](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 This document summarizes the information and usage instructions for packaging the Superpowers skills and autonomous workflow system into an independent, high-performance, and secure **Model Context Protocol (MCP)** server.
@@ -154,6 +154,8 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 - **Workflow:** Dynamically recommends the optimal multi-skill composition for large refactors, migration safety nets, or onboarding:
   - **Large Refactoring & Migration:** `brainstorming` ➔ `writing-plans (skeleton-first)` ➔ `using-git-worktrees` ➔ `subagent-driven-development` ➔ `verification-before-completion` ➔ `requesting-code-review` ➔ `finishing-a-development-branch`
   - **Legacy Codebase Safety Net:** `brainstorming` ➔ `writing-plans` ➔ `test-driven-development (characterization)` ➔ `systematic-debugging` ➔ `verification-before-completion`
+  - **Quick Fix (Pipeline 5):** `systematic-debugging` ➔ `test-driven-development` ➔ `verification-before-completion` for one reproducible bug in a known area; recommended only on an explicit small/quick signal.
+  - **Scenario recipes:** lighter variants for hotfixes, performance work, review feedback, spikes, resuming work, upgrades, frontend, data, infrastructure, security fixes, docs and skill authoring. Read one part with `guide://superpowers/skill-compositions/<section>` (index: `guide://superpowers/skill-compositions/index`).
 
 
 ---
@@ -182,7 +184,16 @@ To help you choose the right skill, we have structured all 15 skills across the 
 
 ## 🆕 Recent Updates
 
-### v6.5.1 (Latest)
+### v6.6.0 (Latest)
+
+- **New Quick Fix pipeline and scenario recipes**: `docs/skill-compositions.md` adds Pipeline 5 (Quick Fix), a task-size picker, failure loops and 12 scenario recipes (hotfix, performance, review feedback, spike, resume, upgrade, frontend, data, infrastructure, security fix, docs/research, skill authoring). The `skill-composition` prompt routes to them.
+- **Read one part of the guide**: `guide://superpowers/skill-compositions/index` lists the 31 sections and `guide://superpowers/skill-compositions/<section>` returns just one pipeline or recipe instead of the whole ~24 KB guide.
+- **Faster startup**: a small launcher enables Node's compile cache and the setup runner is loaded only for `--setup`; on the measuring machine startup went from about 58.7 ms to 52.1 ms and RSS from about 68 MB to 64 MB.
+- **Brainstorming visual server**: the content watcher now re-arms reliably after its content directory is recreated.
+- **Security**: dev dependency `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m). The new compile cache lives in the OS temp directory; see [SECURITY.md](SECURITY.md) for the trade-off and how to disable it.
+- Verification: `npm run build` passed; `npm test` green — **18/25** suites (**7** PowerShell suites skipped without `pwsh`). See [SECURITY.md](SECURITY.md) for scope and known limitations.
+
+### v6.5.1
 
 - **`setup` no longer hangs on a non-regular config file**: a FIFO at a client config path used to block the synchronous read forever; config files are now opened non-blocking, verified as regular files and read with a 5 MiB bound.
 - **`read_skill` references beyond the 100th are now readable**: the 100-entry cap only limits listings; reads validate the file name and that it is a regular file in the skill's `references/` directory.

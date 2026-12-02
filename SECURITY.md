@@ -6,6 +6,7 @@ The following versions of Superpowers MCP are currently supported with security 
 
 | Version | Supported          |
 | ------- | ------------------ |
+| 6.6.x   | :white_check_mark: |
 | 6.5.x   | :white_check_mark: |
 | 6.4.10  | :white_check_mark: |
 | 6.4.9   | :white_check_mark: |
@@ -29,6 +30,69 @@ Superpowers MCP is a **local stdio** server: JSON-RPC over stdin/stdout with **n
 - **Remote one-liners**: `curl … | bash` / `irm … | iex` against `main` fetches mutable scripts; prefer a **git clone** (`./scripts/install.sh`) or pin a **release tag / commit SHA**. Registry installs (`npx -y superpowers-mcp`) resolve the package at run time — pin versions in production configs when feasible.
 - **Windows file reads**: skill content uses `O_NOFOLLOW` on POSIX; on Windows the server applies best-effort post-open stat checks (see `readFileNoFollow` in `src/skills-manager.ts`) — not a POSIX-grade TOCTOU guarantee.
 
+### Assets, trust boundaries and threats
+
+> **Scope and status:** written 2026-12-03 from code reading and one static scan (see below). It is a
+> description of what the project assumes and what it checks, **not** an audit or a guarantee. Items marked
+> *not verified* were not tested.
+
+**Why skill text is the main asset.** `read_skill`, the prompts and the resources return skill text that the
+connected agent is expected to **follow as instructions**. Whoever controls that text controls the agent's
+behavior, so integrity of the skill content matters more here than for an ordinary data server. The server
+exposes two tools (`list_skills`, `read_skill`) plus prompts and resources; it has no tool that executes
+commands or makes network requests on the agent's behalf.
+
+| Boundary | Who is trusted | What the project does | What it does **not** do |
+| --- | --- | --- | --- |
+| Package install (`npm`, `npx`, git clone) | The npm registry account and the repository owner | Publishes `out/`, `scripts/`, `skills/`, `docs/` only (`package.json` `files`); CI runs the tests on Ubuntu and Windows with Node 18 and 22; `npm audit` is checked before release | No package signature or content hash is published for verification, so a compromised release would not be detectable by clients (*rug-pull risk*). Pin the version. |
+| MCP host and spawner | Any process or user that can start the server or edit the host config | Nothing; no authentication exists (see above) | No per-client authorization or tenancy |
+| `SKILLS_PATH` and custom skills | The person who sets the variable | Blocks well-known system locations; reads files with no-follow, root-bounded readers; caps per-file size (10 MiB), reference listing (100), cached content (20 MiB) and served output | Does not inspect skill **content** for malicious instructions; a skill you add is trusted |
+| Client-supplied names (skill name, `reference`, guide `{section}`) | Not trusted | Validated against allow-lists or looked up in in-memory maps; never concatenated into an unvalidated path; errors do not reveal filesystem paths | |
+| Helper scripts shipped in `skills/` (SDD, plan-ledger, brainstorming companion) | Executed only if the agent chooses to run them, with the caller's OS permissions | Documented as helpers, not a sandbox; default outputs stay inside the Git worktree | They run with the user's privileges; review the plan before letting an agent run them |
+| Brainstorming visual companion (`skills/brainstorming/scripts/server.cjs`) | Local browser of the same user | Binds to loopback only and exits if configured otherwise; per-session key required on HTTP and WebSocket; WebSocket `Origin` must match the `Host`; `HttpOnly`, `SameSite=Strict` cookie; `Cross-Origin-Resource-Policy: same-origin`; path-traversal check on served files; state files written privately; browser opening is opt-in | Plain HTTP on loopback, so any process of the same machine user can attempt to connect; not hardened against a malicious local user. Not audited line by line. |
+| Optional V8 compile cache (v6.6.0) | Same user | Failure is non-fatal; can be disabled with `NODE_DISABLE_COMPILE_CACHE=1` | Tampering by a user who can write to the cache directory is not prevented |
+
+**Threats considered**
+
+- **Malicious or tampered skill content** (prompt injection through `SKILL.md` or references): possible via a
+  compromised release or a hostile `SKILLS_PATH`. Mitigation is provenance (pin the version, install from the
+  official package or a reviewed clone), not runtime filtering.
+- **Over-privileged helper scripts:** the scripts do what their text says and use `git clean -fdx` or
+  `git push --force` only where the skill explicitly warns about them; the agent still decides whether to run
+  a command. Use your client's permission prompts for shell commands.
+- **Remote reachability:** the server speaks stdio only. The one network listener is the optional
+  brainstorming companion, restricted to loopback.
+- **Resource exhaustion:** bounded file size, cache budget and served output; the number of skills is not
+  capped and `resources/list` is not paginated. Not load-tested.
+- **Supply chain of development dependencies:** handled through Dependabot and `npm audit`; development
+  dependencies are not part of the published runtime path.
+
+**Static scan of the bundled skills (2026-12-03, not a certification)**
+
+The 15 bundled skills were scanned with NVIDIA SkillSpector v2.13.8, rules only (`--no-llm`, nothing sent to
+an LLM). The tool reported 60 findings and an overall DO_NOT_INSTALL recommendation (maximum score 100). Each
+finding was read by hand: none showed hidden instructions, data exfiltration, credential harvesting or
+obfuscated code. They were pattern matches on documentation of normal behavior: skill-authoring prose
+("write skill" read as self-modification), references to a client's own config directory in setup
+examples, warnings that mention `git clean -fdx` or `git push --force`, `nohup`/`disown` in the local
+companion's start script, and referenced files the scanner reported as only partly analyzed. A scan score
+for a skill collection that teaches skill and process design is therefore **not meaningful as a risk
+score** here. Limits: rules only (no semantic analysis), the report was reviewed by one person, and a scanner
+miss is possible. The finding list is not stored in the repository.
+
+**Out of scope**
+
+- What the connected agent does after reading a skill (agent runtime policy, sandboxing, permission prompts).
+- Security of the MCP client, the operating system or other MCP servers installed alongside this one.
+- Hardening against a malicious local user with the same OS account.
+
+**Recommendations for deployers**
+
+- Pin the exact `superpowers-mcp` version in production MCP configs.
+- Leave `SKILLS_PATH` unset unless you review every skill file it contains.
+- Keep your client's approval prompts on for shell and file-write tools.
+- On shared hosts, keep the OS temp directory protected (sticky bit) or disable the compile cache.
+
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in Superpowers MCP, please report it responsibly:
@@ -46,6 +110,39 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
 - **Acknowledgment**: Within 48 hours
 - **Initial Assessment**: Within 7 days
 - **Fix Released**: Within 30 days (depending on severity)
+
+## v6.6.0 — Startup Compile Cache, Guide Section Resources & Dev Dependency Bump (2026-12-03)
+
+> **Scope and status:** review of the changes since v6.5.1 only (launcher, guide section parsing and the new
+> resource routes, one dependency bump). **Not** a full-project security audit; no soak, cross-platform or
+> penetration testing was done, and `pwsh` was not available, so `tests/powershell/*` were not run. No
+> vulnerability in shipped runtime code was found or fixed in this release. `npm audit` reported 0 known
+> vulnerabilities (not proof of absence).
+
+- **Dev dependency `cross-spawn` 7.0.6 → 7.1.2** (GHSA-ghv9-86vm-4v8m, Dependabot alert 68, rated critical in
+  the advisory; affected range `>= 7.0.0, < 7.1.0`). It is a development-scope dependency in
+  `package-lock.json`, a dependency of the development toolchain, not of the published server's runtime path. The GitHub alert stays
+  open until GitHub re-scans the lockfile.
+- **New: on-disk V8 compile cache (availability/integrity, local only)** — `out/server.js` is now a launcher
+  (`src/launcher.ts`) that calls `module.enableCompileCache()` before loading `out/server-main.js`, so repeat
+  starts skip compilation. The cache lives in a per-user subdirectory under the OS temp directory (observed
+  on macOS with Node 26; Node < 22.1 has no such API and the launcher simply continues). A local attacker who
+  can write to that directory could in principle tamper with cached code, so on a shared, multi-user host
+  make sure the temp directory is not world-writable without a sticky bit, or set
+  `NODE_DISABLE_COMPILE_CACHE=1` (verified to disable it). Failure to enable the cache is non-fatal. Exploiting
+  this requires local write access as the same trust level that could already edit the installed package.
+  The behavior of other users' cache directories was not tested.
+- **New: guide section resources (`guide://superpowers/skill-compositions/{section}`)** — the section name is
+  looked up in an in-memory map built from `docs/skill-compositions.md`; it is never used to build a file
+  path. Unknown or malformed names (including `../` traversal attempts) return `InvalidParams` with a
+  message that names the index and never includes a filesystem path. The guide file itself is a fixed packaged
+  path read with a plain `readFile` (not the no-follow, root-bounded skill reader) and cached by
+  mtime/size; the path is a constant and never derived from client input. Pinned by
+  `tests/mcp_coverage_test.js`.
+- **Served-size limit** — the composition guide has its own 40,000-character limit; skill bodies keep the
+  20,000-character limit. Oversized content is still truncated rather than rejected.
+- **Observed, accepted:** the cross-process config-update race and the unpaginated `resources/list` described
+  under v6.5.1 are unchanged.
 
 ## v6.5.1 — Config Read Hardening, Reference Reads & Scan Budget (2026-11-27)
 

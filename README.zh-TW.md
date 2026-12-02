@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![版本](https://img.shields.io/badge/version-6.5.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![版本](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![授權](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 本文檔總結了將 Superpowers 技能庫與自主 Agent 工作流架構打包成獨立、高效能且安全加固的 **Model Context Protocol (MCP)** 伺服器之相關資訊與使用說明。
@@ -153,6 +153,8 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 - **流程特色：** 針對大型重構、舊代碼防護網建立或團隊新人上手，動態推薦最佳步驟：
   - **大型重構與遷移 (Pipeline 3)：** `brainstorming` ➔ `writing-plans (skeleton-first)` ➔ `using-git-worktrees` ➔ `subagent-driven-development` ➔ `verification-before-completion` ➔ `requesting-code-review` ➔ `finishing-a-development-branch`
   - **舊專案工程防護網 (Pipeline 4)：** `brainstorming` ➔ `writing-plans` ➔ `test-driven-development (characterization)` ➔ `systematic-debugging` ➔ `verification-before-completion`
+  - **Quick Fix（Pipeline 5）：** `systematic-debugging` ➔ `test-driven-development` ➔ `verification-before-completion`，適用於已知範圍內單一可重現的 Bug；僅在明確出現「小/快速」訊號時才推薦。
+  - **情境配方：** 針對 hotfix、效能優化、審查回饋、spike、接續工作、升級、前端、資料、基礎設施、資安修補、文件與技能撰寫的輕量變體。可用 `guide://superpowers/skill-compositions/<section>` 只讀一段（索引：`guide://superpowers/skill-compositions/index`）。
 
 
 ---
@@ -181,7 +183,16 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 最近更新
 
-### v6.5.1（最新版）
+### v6.6.0（最新版）
+
+- **新增 Quick Fix 流程與情境配方**：`docs/skill-compositions.md` 新增 Pipeline 5（Quick Fix）、依任務規模選流程的對照表、失敗回圈，以及 12 個情境配方（hotfix、效能、審查回饋、spike、接續工作、升級、前端、資料、基礎設施、資安修補、文件/研究、技能撰寫）。`skill-composition` prompt 會自動導向它們。
+- **只讀指南的一部分**：`guide://superpowers/skill-compositions/index` 列出 31 個段落，`guide://superpowers/skill-compositions/<section>` 只回傳單一流程或配方，不必讀完約 24 KB 的整份指南。
+- **啟動更快**：新增小型 launcher 啟用 Node 編譯快取，setup runner 只在 `--setup` 時才載入；在測量的機器上，啟動時間約 58.7 ms → 52.1 ms，RSS 約 68 MB → 64 MB。
+- **Brainstorming 視覺伺服器**：內容目錄被重建後，內容監看器現在能可靠地重新掛上。
+- **安全性**：開發依賴 `cross-spawn` 7.0.6 → 7.1.2（GHSA-ghv9-86vm-4v8m）。新的編譯快取位於作業系統暫存目錄，取捨與停用方式見 [SECURITY.md](SECURITY.md)。
+- 驗證：`npm run build` 通過；`npm test` 全綠——**18/25** 套件（**7** 個 PowerShell 因無 `pwsh` 跳過）。範圍與已知限制見 [SECURITY.md](SECURITY.md)。
+
+### v6.5.1
 
 - **`setup` 不再因非一般檔案的設定檔而卡住**：客戶端設定路徑若是 FIFO，過去會讓同步讀取無限等待；現在以非阻塞方式開檔、確認為一般檔案，並以 5 MiB 上限讀取。
 - **第 101 個以後的 `read_skill` 參考文件現在可讀取**：100 筆上限只限制列舉；讀取時改為驗證檔名，並確認它是該技能 `references/` 目錄內的一般檔案。

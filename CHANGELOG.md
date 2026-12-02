@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.6.0] - 2026-12-03
+
+Skill-composition guide expansion (Quick Fix pipeline, scenario recipes, failure loops, per-section guide
+reads), a faster startup path, a brainstorming visual-server watcher fix, and a dev-dependency security
+bump. No `SKILL.md` content changed.
+
+### Added
+
+- **Pipeline 5: Quick Fix** (`systematic-debugging` → `test-driven-development` →
+  `verification-before-completion`, looping back on regression) for a single reproducible bug in a known
+  area, plus a **"Pick by Task Size"** table with escalation rules in `docs/skill-compositions.md`.
+  Pipeline 3 now includes a characterization-test step and Pipeline 4 gained worktree, code-review and
+  branch-finishing steps.
+- **Scenario Recipes** — 12 lighter variants built from existing skills: Performance Optimization, Review
+  Feedback Response, Dependency or Runtime Upgrade, Production Hotfix, Spike / Prototype, Resume
+  Interrupted Work, Frontend / UI Change, Data / ML / Analytics, Infrastructure / Config, Security Fix,
+  Docs / Research / Writing and Skill Authoring. A **Failure Loops** table says which step to return to
+  when a gate fails.
+- **`skill-composition` prompt routing** — recommends Pipeline 5 only on an explicit small/quick signal
+  (a plain "fix a bug" still maps to Pipeline 2) and names a recipe (`Recommended Recipe Focus`) for
+  hotfix, performance, review-feedback, spike and resume scenarios. Each recommendation links the one
+  guide section to read.
+- **Per-section guide resources** — `resources/templates/list` advertises
+  `guide://superpowers/skill-compositions/{section}`. `.../index` lists the 31 sections with sizes and
+  `.../<section>` returns a single pipeline or recipe (a few KB instead of the whole ~24 KB guide).
+  Unknown sections return an `InvalidParams` error that names the index and never exposes a filesystem
+  path. `resources/list` is unchanged.
+
+### Changed
+
+- **Faster startup** — `out/server.js` is now a small launcher that enables Node's compile cache
+  (`module.enableCompileCache`) before loading `out/server-main.js`, and the setup runner is only imported
+  for `--setup`. Measured on one machine: startup about 58.7 ms → 52.1 ms, RSS about 68 MB → 64 MB. This is
+  not a 100x change; the server was already close to Node's own floor.
+- **The composition guide has its own 40,000-character served limit** (`MAX_COMPOSITIONS_GUIDE_CHARS`);
+  skill bodies keep the 20,000-character limit.
+
+### Fixed
+
+- **Brainstorming visual-companion watcher** (`skills/brainstorming/scripts/server.cjs`) — filesystems
+  that reuse the inode of a just-deleted directory could leave a dead watcher alive after the content
+  directory was recreated. The watcher now always re-arms on the directory's own delete event, ignores
+  events from replaced watchers and catches up on screens that appeared while unwatched.
+
+### Security
+
+- **Dev dependency `cross-spawn` 7.0.6 → 7.1.2** (GHSA-ghv9-86vm-4v8m, Dependabot alert 68, critical in
+  the advisory, range `>= 7.0.0, < 7.1.0`). Development-scope only: it is not part of the published
+  bundle's runtime path. `npm audit` reports 0 vulnerabilities.
+
+### Verification
+
+- `npm run build` passed; `npm test` green — **18/25** suites (**7** PowerShell suites skipped without
+  `pwsh`). CI passed on ubuntu and windows with Node 18 and 22.
+
 ## [6.5.1] - 2026-11-27
 
 Robustness and security fixes from a code review of the MCP server, skill scanning/caching and setup

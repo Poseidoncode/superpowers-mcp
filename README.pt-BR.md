@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Versão](https://img.shields.io/badge/version-6.5.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Versão](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![Licença](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Este documento resume as informações e instruções de uso para empacotar as skills do Superpowers e o sistema de fluxos de trabalho autônomos em um servidor **Model Context Protocol (MCP)** independente, de alta performance e seguro.
@@ -154,6 +154,8 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 - **Fluxo:** Recomenda dinamicamente a composição ideal de múltiplas skills para grandes refatorações, redes de segurança de migração ou onboarding:
   - **Refatoração e migração grandes:** `brainstorming` ➔ `writing-plans (skeleton-first)` ➔ `using-git-worktrees` ➔ `subagent-driven-development` ➔ `verification-before-completion` ➔ `requesting-code-review` ➔ `finishing-a-development-branch`
   - **Rede de segurança para código legado:** `brainstorming` ➔ `writing-plans` ➔ `test-driven-development (characterization)` ➔ `systematic-debugging` ➔ `verification-before-completion`
+  - **Quick Fix (Pipeline 5):** `systematic-debugging` ➔ `test-driven-development` ➔ `verification-before-completion` para um único bug reproduzível em uma área conhecida; só é recomendado diante de um sinal explícito de tarefa pequena ou rápida.
+  - **Receitas por cenário:** variantes mais leves para hotfixes, desempenho, resposta a revisões, spikes, retomada de trabalho, atualizações, frontend, dados, infraestrutura, correções de segurança, documentação e criação de skills. Leia só uma parte com `guide://superpowers/skill-compositions/<section>` (índice: `guide://superpowers/skill-compositions/index`).
 
 
 ---
@@ -182,7 +184,16 @@ Para ajudar você a escolher a skill certa, estruturamos as 15 skills ao longo d
 
 ## 🆕 Novidades recentes
 
-### v6.5.1 (atual)
+### v6.6.0 (atual)
+
+- **Novo pipeline Quick Fix e receitas por cenário**: `docs/skill-compositions.md` adiciona o Pipeline 5 (Quick Fix), uma tabela para escolher pelo tamanho da tarefa, loops de falha e 12 receitas por cenário (hotfix, desempenho, resposta a revisões, spike, retomar trabalho, atualização, frontend, dados, infraestrutura, correção de segurança, documentação/pesquisa, criação de skills). O prompt `skill-composition` as recomenda automaticamente.
+- **Ler só uma parte do guia**: `guide://superpowers/skill-compositions/index` lista as 31 seções e `guide://superpowers/skill-compositions/<section>` devolve apenas um pipeline ou receita, em vez do guia inteiro de ~24 KB.
+- **Inicialização mais rápida**: um launcher pequeno ativa o cache de compilação do Node e o setup runner só é carregado com `--setup`; na máquina de medição a inicialização foi de cerca de 58,7 ms para 52,1 ms e o RSS de cerca de 68 MB para 64 MB.
+- **Servidor visual do brainstorming**: o observador de conteúdo volta a se reconectar de forma confiável depois que o diretório de conteúdo é recriado.
+- **Segurança**: dependência de desenvolvimento `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m). O novo cache de compilação fica no diretório temporário do sistema; veja [SECURITY.md](SECURITY.md) para o compromisso e como desativá-lo.
+- Verificação: `npm run build` passou; `npm test` verde — **18/25** suítes (**7** suítes PowerShell ignoradas sem `pwsh`). Escopo e limitações conhecidas em [SECURITY.md](SECURITY.md).
+
+### v6.5.1
 
 - **`setup` não trava mais com um arquivo de configuração que não é regular**: se o caminho de configuração do cliente fosse um FIFO, a leitura síncrona bloqueava indefinidamente; agora o arquivo é aberto sem bloqueio, verificado como arquivo regular e lido com limite de 5 MiB.
 - **Documentos de referência do `read_skill` além do 100º agora podem ser lidos**: o limite de 100 vale só para a listagem; a leitura valida o nome e confirma que é um arquivo regular em `references/` da skill.

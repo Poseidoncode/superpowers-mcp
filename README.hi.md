@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![संस्करण](https://img.shields.io/badge/version-6.5.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![संस्करण](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![लाइसेंस](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 यह दस्तावेज़ Superpowers skills लाइब्रेरी और स्वायत्त वर्कफ़्लो सिस्टम को एक स्वतंत्र, उच्च-प्रदर्शन और सुरक्षित **Model Context Protocol (MCP)** सर्वर के रूप में पैकेज करने की जानकारी और उपयोग निर्देशों का सारांश है।
@@ -154,6 +154,8 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 - **वर्कफ़्लो:** बड़े रीफ़ैक्टर, माइग्रेशन सुरक्षा-जाल या ऑनबोर्डिंग के लिए इष्टतम मल्टी-skill संयोजन गतिशील रूप से अनुशंसित करता है:
   - **बड़ा रीफ़ैक्टरिंग व माइग्रेशन:** `brainstorming` ➔ `writing-plans (skeleton-first)` ➔ `using-git-worktrees` ➔ `subagent-driven-development` ➔ `verification-before-completion` ➔ `requesting-code-review` ➔ `finishing-a-development-branch`
   - **लेगेसी कोडबेस सुरक्षा-जाल:** `brainstorming` ➔ `writing-plans` ➔ `test-driven-development (characterization)` ➔ `systematic-debugging` ➔ `verification-before-completion`
+  - **Quick Fix (Pipeline 5):** `systematic-debugging` ➔ `test-driven-development` ➔ `verification-before-completion`, ज्ञात क्षेत्र में एक दोहराए जा सकने वाले बग के लिए; केवल स्पष्ट छोटे/त्वरित संकेत पर ही सुझाया जाता है।
+  - **परिदृश्य रेसिपी:** hotfix, प्रदर्शन, रिव्यू फ़ीडबैक, spike, काम फिर शुरू करना, अपग्रेड, फ्रंटएंड, डेटा, इंफ्रास्ट्रक्चर, सुरक्षा सुधार, दस्तावेज़ और स्किल लेखन के लिए हल्के रूप। `guide://superpowers/skill-compositions/<section>` से केवल एक हिस्सा पढ़ें (सूची: `guide://superpowers/skill-compositions/index`)।
 
 
 ---
@@ -182,7 +184,16 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 हाल के अपडेट
 
-### v6.5.1 (नवीनतम)
+### v6.6.0 (नवीनतम)
+
+- **नया Quick Fix पाइपलाइन और परिदृश्य रेसिपी**: `docs/skill-compositions.md` में Pipeline 5 (Quick Fix), कार्य के आकार के अनुसार चुनने की तालिका, विफलता पर लौटने वाले लूप और 12 परिदृश्य रेसिपी (hotfix, प्रदर्शन, रिव्यू फ़ीडबैक, spike, काम फिर शुरू करना, अपग्रेड, फ्रंटएंड, डेटा, इंफ्रास्ट्रक्चर, सुरक्षा सुधार, दस्तावेज़/शोध, स्किल लेखन) जोड़े गए हैं। `skill-composition` prompt इन्हें अपने आप सुझाता है।
+- **गाइड का केवल एक हिस्सा पढ़ें**: `guide://superpowers/skill-compositions/index` 31 अनुभाग सूचीबद्ध करता है और `guide://superpowers/skill-compositions/<section>` लगभग 24 KB की पूरी गाइड की जगह केवल एक पाइपलाइन या रेसिपी लौटाता है।
+- **तेज़ स्टार्टअप**: एक छोटा launcher Node का कंपाइल कैश चालू करता है और setup runner केवल `--setup` पर लोड होता है; मापन वाली मशीन पर स्टार्टअप लगभग 58.7 ms से 52.1 ms और RSS लगभग 68 MB से 64 MB हो गया।
+- **Brainstorming विज़ुअल सर्वर**: कंटेंट डायरेक्टरी दोबारा बनने के बाद कंटेंट वॉचर अब भरोसेमंद ढंग से फिर से जुड़ जाता है।
+- **सुरक्षा**: डेवलपमेंट डिपेंडेंसी `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m)। नया कंपाइल कैश OS की अस्थायी डायरेक्टरी में रहता है; समझौते और उसे बंद करने का तरीका [SECURITY.md](SECURITY.md) में देखें।
+- सत्यापन: `npm run build` सफल; `npm test` हरा — **18/25** सुइट (`pwsh` के बिना **7** PowerShell सुइट छोड़े गए)। दायरा और ज्ञात सीमाएँ [SECURITY.md](SECURITY.md) में देखें।
+
+### v6.5.1
 
 - **`setup` अब गैर-सामान्य कॉन्फ़िग फ़ाइल पर नहीं अटकता**: क्लाइंट कॉन्फ़िग पथ FIFO होने पर सिंक्रोनस रीड अनिश्चित काल तक रुक जाता था; अब फ़ाइल नॉन-ब्लॉकिंग मोड में खुलती है, सामान्य फ़ाइल होने की पुष्टि होती है और 5 MiB सीमा के साथ पढ़ी जाती है।
 - **101वें के बाद के `read_skill` संदर्भ दस्तावेज़ अब पढ़े जा सकते हैं**: 100 की सीमा केवल सूची पर लागू होती है; पढ़ते समय फ़ाइल नाम सत्यापित होता है और जाँचा जाता है कि वह स्किल की `references/` डायरेक्टरी में सामान्य फ़ाइल है।

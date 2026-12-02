@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![バージョン](https://img.shields.io/badge/version-6.5.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![バージョン](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 このドキュメントは、Superpowers スキルライブラリと自律型ワークフローを、独立した高パフォーマンスかつ安全な **Model Context Protocol (MCP)** サーバーにパッケージ化した使用説明書です。
@@ -153,6 +153,8 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 - **特徴：** 大規模リファクタリング、レガシーシステムの安全網構築、オンボーディングに最適なパイプラインを動的に提案：
   - **大規模リファクタリング＆移行 (Pipeline 3)：** `brainstorming` ➔ `writing-plans (skeleton-first)` ➔ `using-git-worktrees` ➔ `subagent-driven-development` ➔ `verification-before-completion` ➔ `requesting-code-review` ➔ `finishing-a-development-branch`
   - **レガシーコード安全網 (Pipeline 4)：** `brainstorming` ➔ `writing-plans` ➔ `test-driven-development (characterization)` ➔ `systematic-debugging` ➔ `verification-before-completion`
+  - **Quick Fix（Pipeline 5）：** `systematic-debugging` ➔ `test-driven-development` ➔ `verification-before-completion`。範囲が分かっている単一の再現可能なバグ向けで、明確に「小さい/素早く」というシグナルがあるときだけ推奨されます。
+  - **シナリオレシピ：** hotfix、パフォーマンス、レビュー対応、スパイク、作業再開、アップグレード、フロントエンド、データ、インフラ、セキュリティ修正、ドキュメント、スキル作成向けの軽量バリアント。`guide://superpowers/skill-compositions/<section>` で一部だけ読めます（インデックス：`guide://superpowers/skill-compositions/index`）。
 
 
 ---
@@ -183,7 +185,16 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 最近の更新
 
-### v6.5.1（最新）
+### v6.6.0（最新）
+
+- **Quick Fix パイプラインとシナリオレシピを追加**：`docs/skill-compositions.md` に Pipeline 5（Quick Fix）、タスク規模別の選択表、失敗時のループ、12 個のシナリオレシピ（hotfix、パフォーマンス、レビュー対応、スパイク、作業再開、アップグレード、フロントエンド、データ、インフラ、セキュリティ修正、ドキュメント/調査、スキル作成）を追加しました。`skill-composition` プロンプトが自動で案内します。
+- **ガイドを一部だけ読む**：`guide://superpowers/skill-compositions/index` が 31 セクションを一覧し、`guide://superpowers/skill-compositions/<section>` は約 24 KB のガイド全体ではなく単一のパイプラインまたはレシピだけを返します。
+- **起動の高速化**：小さな launcher が Node のコンパイルキャッシュを有効にし、setup runner は `--setup` のときだけ読み込みます。計測環境で起動は約 58.7 ms → 52.1 ms、RSS は約 68 MB → 64 MB でした。
+- **Brainstorming ビジュアルサーバー**：コンテンツディレクトリが再作成された後も、コンテンツ監視が確実に再設定されるようになりました。
+- **セキュリティ**：開発依存の `cross-spawn` を 7.0.6 → 7.1.2 に更新（GHSA-ghv9-86vm-4v8m）。新しいコンパイルキャッシュは OS の一時ディレクトリに置かれます。トレードオフと無効化方法は [SECURITY.md](SECURITY.md) を参照してください。
+- 検証：`npm run build` 成功、`npm test` 全て成功 — **18/25** スイート（`pwsh` なしのため PowerShell **7** スイートはスキップ）。範囲と既知の制限は [SECURITY.md](SECURITY.md) を参照。
+
+### v6.5.1
 
 - **`setup` が通常ファイルでない設定ファイルでハングしなくなりました**：クライアント設定パスが FIFO の場合、同期読み取りが無期限にブロックされていました。現在は非ブロッキングで開き、通常ファイルであることを確認し、5 MiB 上限で読み取ります。
 - **101 番目以降の `read_skill` 参照ドキュメントも読めるようになりました**：100 件の上限は一覧表示のみに適用され、読み取り時はファイル名を検証し、スキルの `references/` 内の通常ファイルであることを確認します。

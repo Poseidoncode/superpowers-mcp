@@ -1,56 +1,76 @@
-# Superpowers MCP: Composición de skills y flujos de trabajo
+# Superpowers MCP: Composiciones de skills y pipelines de flujo de trabajo (Skill Compositions & Workflow Pipelines)
 
 [English](skill-compositions.md) | [繁體中文](skill-compositions.zh-TW.md) | [日本語](skill-compositions.ja.md) | [한국어](skill-compositions.ko.md) | [Español](skill-compositions.es.md) | [Português (BR)](skill-compositions.pt-BR.md) | [हिन्दी](skill-compositions.hi.md)
 
-> **Fuente de verdad:** este documento en inglés es canónico. Actualízalo primero cuando cambie el comportamiento de los skills y luego sincroniza las traducciones.
+> **Fuente de verdad:** la versión en inglés es el original. Si cambia el comportamiento de un skill, actualiza primero el inglés y luego sincroniza las traducciones.
 
 
-## 1. Elige un flujo de trabajo
+## 1. Elige un flujo de trabajo (Choose a Workflow)
 
-Estos prompts son **lanzadores de flujo de trabajo interactivos**, no automatización en el servidor. Seleccionar uno añade instrucciones estructuradas a la conversación; el agente anfitrión debe tener acceso a archivos, terminal y Git, y debe llamar a `read_skill` en cada etapa. El flujo se detiene siempre que un skill requiera aprobación de diseño, revisión del plan o una decisión de finalización de rama.
+Estos prompts son **lanzadores de flujo de trabajo interactivos**, no automatización del lado del servidor. Al elegir uno, se añaden instrucciones estructuradas a la conversación. El agente anfitrión necesita acceso a archivos, terminal y Git, y llama a `read_skill` en cada fase. El flujo se detiene y espera tu decisión en los puntos de aprobación del diseño, revisión del plan y elección de cierre de la rama.
 
 | Objetivo | MCP Prompt | Qué hace |
 | :--- | :--- | :--- |
-| Construir una funcionalidad nueva | `feature-pipeline` | Inicia el flujo interactivo completo de funcionalidades. |
-| Investigar y corregir un bug complejo | `structured-debug` | Inicia el flujo estructurado de depuración. |
-| Planificar una gran refactorización o migración | `skill-composition` con escenario de refactorización | Recomienda el Pipeline 3; aún no hay un prompt lanzador dedicado. |
-| Estabilizar un código heredado | `skill-composition` con escenario heredado | Recomienda el Pipeline 4; aún no hay un prompt lanzador dedicado. |
+| Construir una funcionalidad nueva | `feature-pipeline` | Inicia el flujo interactivo completo de desarrollo de funcionalidades. |
+| Investigar y corregir un bug complejo | `structured-debug` | Inicia el flujo de depuración estructurada. |
+| Planificar un refactor grande o una migración | `skill-composition` con un escenario de refactor | Recomienda el Pipeline 3. Aún no hay un prompt lanzador dedicado. |
+| Estabilizar un código heredado | `skill-composition` con un escenario heredado | Recomienda el Pipeline 4. Aún no hay un prompt lanzador dedicado. |
+| Optimizar, hotfix, spike, retomar trabajo, responder a una revisión, trabajo que no es backend | Consulta "Recetas por escenario (Scenario Recipes)" en la sección 4 | `skill-composition` indica la receta adecuada cuando el escenario usa esas palabras (por ejemplo "hotfix", "optimize", "prototype"). |
+| Corregir un bug pequeño y bien entendido | `skill-composition` con un escenario como "quick fix: ..." | Recomienda el Pipeline 5 (Quick Fix) cuando hay una señal clara de "pequeño/rápido". Un escenario genérico de "corregir un bug" sigue yendo al Pipeline 2. No hay un prompt lanzador dedicado. |
 
-El método de invocación portable es el **menú de MCP Prompts** de tu cliente. Los nombres de slash-command varían según el cliente y pueden incluir el nombre del servidor MCP configurado. Mencionar un prompt por su nombre en el chat ordinario no garantiza que el cliente recupere ese MCP prompt.
+La forma de invocación que funciona en todos los clientes es el **menú de MCP Prompts** del cliente. Los nombres de los slash commands varían según el cliente, y mencionar el nombre de un prompt en el chat no garantiza que el cliente lo cargue.
 
-La misma guía se expone a los clientes MCP como `guide://superpowers/skill-compositions`.
+La misma guía se expone a los clientes MCP como `guide://superpowers/skill-compositions`. Para ahorrar contexto, lee solo una parte: `guide://superpowers/skill-compositions/index` lista las secciones y `guide://superpowers/skill-compositions/<section>` devuelve un solo pipeline o receta.
 
-### Requisitos previos
+### Elegir según el tamaño de la tarea (Pick by Task Size)
 
-- Ejecuta en una sesión de agente con acceso al repositorio objetivo, archivos, terminal y Git.
+Empieza por el pipeline más ligero que cubra el riesgo y súbelo solo cuando la situación lo exija.
+
+| Situación | Qué usar |
+| :--- | :--- |
+| Errata, comentario o cambio solo de documentación sin cambio de comportamiento | Sin pipeline: edita y ejecuta `verification-before-completion` si hay verificaciones. |
+| Un bug reproducible con una zona de causa conocida | Pipeline 5 (Quick Fix) |
+| Varios fallos, tests inestables, causa desconocida o un incidente en producción | Pipeline 2 |
+| Funcionalidad o módulo nuevo | Pipeline 1 |
+| Cambiar la estructura conservando el comportamiento | Pipeline 3 (primero el Pipeline 4 si el área no tiene tests) |
+| Código heredado sin tests o con tests inconsistentes | Pipeline 4 |
+
+**Reglas de escalada:**
+- El Pipeline 5 pasa al Pipeline 2 cuando la primera hipótesis falla y la causa raíz sigue sin conocerse, o cuando `systematic-debugging` dice "cuestiona la arquitectura" tras tres correcciones fallidas.
+- El Pipeline 5 pasa al Pipeline 1 cuando la corrección resulta necesitar comportamiento nuevo o un cambio de interfaz.
+- El Pipeline 4 conduce al Pipeline 3: una vez que los tests de caracterización fijan el comportamiento actual, el refactor puede avanzar sobre una red de seguridad real.
+
+### Requisitos previos (Prerequisites)
+
+- Ejecuta desde una sesión de agente que tenga acceso al repositorio, los archivos, la terminal y Git.
 - Crear worktrees requiere un repositorio Git y permiso para crear ramas y directorios.
-- `subagent-driven-development` requiere herramientas multiagente del host. Cuando no están disponibles, `feature-pipeline` usa `executing-plans` como alternativa integrada.
-- Los pushes, pull requests, merges y limpiezas destructivas siguen siendo decisiones explícitas del usuario.
+- `subagent-driven-development` requiere herramientas multiagente proporcionadas por el anfitrión. Si no están disponibles, `feature-pipeline` usa `executing-plans` como alternativa inline.
+- Hacer push, abrir pull requests, fusionar y limpiar de forma destructiva siguen siendo decisiones explícitas tuyas.
 
-## 2. Por qué importan las composiciones de skills
+## 2. Por qué importan las composiciones de skills (Why Skill Compositions Matter)
 
-Los 15 skills principales de `superpowers-mcp` abarcan todo el ciclo de vida del desarrollo de software (SDLC): desde descubrimiento de requisitos, planificación de arquitectura, configuración de espacios aislados, desarrollo guiado por pruebas (TDD) y depuración sistemática, hasta verificación completa, revisión de código e integración de ramas.
-
-Mientras cada skill atómico actúa como una herramienta de ingeniería de precisión, el desarrollo de nivel productivo requiere **orquestación de flujos**. Las composiciones convierten interacciones ad-hoc con la IA en pipelines disciplinados, reproducibles y con protecciones de seguridad.
+Los 15 skills principales de `superpowers-mcp` cubren todo el ciclo de vida del desarrollo de software, desde la exploración de requisitos y la planificación hasta TDD, depuración, verificación, revisión de código e integración de ramas. Cada skill es una herramienta precisa; lo que necesitas en la práctica es **orquestación del flujo de trabajo**. Las composiciones de skills convierten la interacción improvisada con la IA en pipelines disciplinados, repetibles y con salvaguardas.
 
 ---
 
-## 3. Principios arquitectónicos fundamentales
+## 3. Principios arquitectónicos centrales (Core Architectural Principles)
 
-Al componer skills, aplica siempre estos cinco mecanismos de seguridad:
+Al combinar skills, respeta siempre estos cinco mecanismos de seguridad:
 
-1. **Aislamiento primero (con Git Worktrees)**: Siempre que coordines varios subagentes o depures hipótesis independientes en paralelo, usa `superpowers:using-git-worktrees` para evitar condiciones de carrera y contaminación del espacio de trabajo.
-2. **TDD por defecto**: Ninguna modificación de código sin una prueba que falle primero (ciclo Rojo-Verde-Refactorización) para garantizar seguridad contra regresiones.
-3. **Puertas de revisión de doble capa**: Nunca omitas las comprobaciones de cumplimiento de spec por tarea ni las revisiones de rama por funcionalidad (`requesting-code-review` / `receiving-code-review`).
-4. **Verificación completa antes de finalizar**: Ejecuta toda la suite de pruebas, el verificador de tipos y el linter (`verification-before-completion`) antes de declarar listo o fusionar ramas.
-5. **Frontera de seguridad remota (solo commits locales)**: Mantén los commits en local — sin push/pull/fetch salvo que el plan o tu compañero humano lo indique. Crea la rama desde una ref compartida con `--no-track` (o `--unset-upstream` antes del primer commit) para que la rama de funcionalidad nunca rastree una rama compartida, y nunca reescribas una rama compartida (`git revert` es el único remedio que aplicas tú mismo).
+1. **Aislamiento primero (Git Worktree):** al coordinar subagentes o depurar hipótesis en paralelo, usa siempre `superpowers:using-git-worktrees` para evitar conflictos en el sistema de archivos y contaminación del espacio de trabajo.
+2. **Guiado por tests por defecto (TDD):** no cambies código sin un test que falle (Red-Green-Refactor). Esto garantiza la seguridad ante regresiones.
+3. **Puertas de revisión en dos niveles:** no omitas la comprobación de conformidad con la especificación por tarea ni la revisión de la rama por funcionalidad (`requesting-code-review` / `receiving-code-review`).
+4. **Verificación completa antes de terminar:** antes de declarar algo terminado o de fusionar una rama, ejecuta la suite de tests completa del proyecto, el verificador de tipos y el linter (`verification-before-completion`).
+5. **Límite de seguridad remoto (solo commits locales):** mantén los commits locales y no hagas push/pull/fetch salvo que el plan o tu compañero humano lo indique. Al crear una rama a partir de una ref compartida, usa `--no-track` (o `--unset-upstream` antes del primer commit) para que la rama de funcionalidad no siga a la rama compartida. Nunca reescribas una rama compartida; la única reparación que puedes hacer por tu cuenta es `git revert`.
 
 ---
 
-## 4. Cuatro pipelines estándar
+## 4. Cinco pipelines de flujo de trabajo estándar (Five Standard Workflow Pipelines)
 
-### Pipeline 1: Desarrollo de funcionalidades de extremo a extremo
-**Ideal para:** Construir funcionalidades nuevas, módulos grandes o mejoras de subsistemas centrales.
+**Punto de entrada:** todos los pipelines operan bajo `using-superpowers`, que inyecta el prompt `session-start`: antes de responder o actuar, comprueba si algún skill aplica. Así que los pipelines se eligen con esta regla, no de memoria. Los diagramas muestran el camino feliz; cuando falle una puerta, sigue "Bucles de fallo (Failure Loops)" al final de esta sección.
+
+### Pipeline 1: Desarrollo de funcionalidades de extremo a extremo (Feature Development Pipeline)
+**Ideal para:** funcionalidades nuevas, módulos grandes, mejoras de subsistemas centrales.
 
 ```mermaid
 flowchart LR
@@ -62,20 +82,20 @@ flowchart LR
     F6 --> F7[finishing-a-development-branch]
 ```
 
-| Paso | Skill | Responsabilidad y entregable |
+| Paso | Skill | Rol y entregable |
 | :--- | :--- | :--- |
-| **1. Requisitos y diseño** | `brainstorming` | Aclara intención, restricciones, decisiones de arquitectura y casos borde; confirma entendimiento compartido, ejecuta la revisión de traspaso a planificación y produce la Spec de diseño. |
-| **2. Construcción del plan** | `writing-plans` | Descompone la Spec en tareas pequeñas y verificables con Recommended Skills. |
-| **3. Aislamiento del espacio** | `using-git-worktrees` | Crea un worktree Git aislado para proteger la rama principal y el trabajo activo. |
-| **4. Ejecución de tareas** | `subagent-driven-development` o `executing-plans` | Usa subagentes nuevos cuando el host los soporta; si no, ejecuta en línea. Carga `test-driven-development` para tareas de implementación y aplica Rojo ➔ Verde ➔ Refactorización. |
-| **5. Verificación completa** | `verification-before-completion` | Ejecuta toda la suite de pruebas, linter y comprobaciones de tipos para cero regresiones; cuando no hay comando de pruebas, reabre el artefacto y da cuenta de cada parte de la solicitud. |
-| **6. Revisión adversarial** | `requesting-code-review` | Ensambla el paquete de revisión y realiza revisiones integrales de código y arquitectura. |
-| **7. Finalización de rama** | `finishing-a-development-branch` | Exporta hallazgos diferidos (checklist de PR o archivo de seguimientos), presenta las opciones de merge/PR/conservar y ejecuta solo la opción elegida. |
+| **1. Requisitos y diseño** | `brainstorming` | Aclara intención, restricciones y casos límite, y entrega una especificación de diseño (Design Spec) tras la revisión de traspaso del plan. |
+| **2. Redacción del plan** | `writing-plans` | Divide la especificación en tareas pequeñas y comprobables con un Recommended Skill. |
+| **3. Aislamiento del espacio de trabajo** | `using-git-worktrees` | Crea un Git worktree aislado que protege la rama principal y el trabajo en curso. |
+| **4. Ejecución de tareas** | `subagent-driven-development` o `executing-plans` | Ejecuta con subagentes nuevos si el anfitrión lo permite, o inline en caso contrario. Las tareas de implementación cargan `test-driven-development` (Red ➔ Green ➔ Refactor). |
+| **5. Verificación de la suite completa** | `verification-before-completion` | Ejecuta todos los tests, el linter y la comprobación de tipos. Si no hay comando de tests, reabre el entregable y comprueba cada parte de lo pedido. |
+| **6. Revisión adversarial** | `requesting-code-review` | Prepara un paquete de revisión y hace una revisión exhaustiva del código y la arquitectura. |
+| **7. Cierre de la rama** | `finishing-a-development-branch` | Registra los hallazgos diferidos (en la lista de la PR o en un archivo de follow-ups commiteado), presenta las opciones de fusionar/PR/conservar y ejecuta solo la que elijas. |
 
 ---
 
-### Pipeline 2: Resolución estructurada y depuración multifallo
-**Ideal para:** Bugs complejos, tests inestables, múltiples fallos o incidentes en producción.
+### Pipeline 2: Resolución estructurada de problemas y depuración de múltiples fallos (Structured Troubleshooting Pipeline)
+**Ideal para:** bugs complejos, tests inestables, varios fallos de tests, incidentes en producción.
 
 ```mermaid
 flowchart LR
@@ -87,67 +107,139 @@ flowchart LR
     D6 --> D7[finishing-a-development-branch]
 ```
 
-1. **`systematic-debugging`**: Investiga causas raíz y divide los fallos en hipótesis distintas y verificables.
-2. **`using-git-worktrees`**: Prepara worktrees aislados para investigaciones paralelas y evita interferencias entre pruebas.
-3. **`dispatching-parallel-agents`**: Despacha subagentes concurrentes para validar o invalidar cada hipótesis.
-4. **`test-driven-development`**: Escribe pruebas mínimas de reproducción que fallen antes de aplicar correcciones específicas.
-5. **`verification-before-completion`**: Valida que todas las pruebas del repositorio pasen con salidas limpias.
-6. **`requesting-code-review`** (y `receiving-code-review`): Revisa el delta de la corrección, asegura cobertura defensiva de regresión y resuelve los hallazgos.
-7. **`finishing-a-development-branch`**: Fusiona la rama del bugfix, elimina worktrees temporales y limpia el espacio.
+1. **`systematic-debugging`:** investiga la causa raíz y divide los fallos en hipótesis que se puedan probar de forma independiente.
+2. **`using-git-worktrees`:** prepara worktrees aislados para la investigación en paralelo, de modo que los tests no interfieran entre sí.
+3. **`dispatching-parallel-agents`:** envía subagentes en paralelo para validar o descartar cada hipótesis.
+4. **`test-driven-development`:** escribe el test de reproducción más pequeño que falle antes de hacer la corrección acotada.
+5. **`verification-before-completion`:** confirma que todos los tests del repositorio pasan con una salida limpia.
+6. **`requesting-code-review`** (y `receiving-code-review`): revisa el diff de la corrección, comprueba que los tests de regresión defensivos son suficientes y resuelve todos los hallazgos.
+7. **`finishing-a-development-branch`:** fusiona la rama de corrección y elimina los worktrees temporales para dejar el espacio de trabajo limpio.
 
 ---
 
-### Pipeline 3: Refactorización grande y migración de sistemas
-**Ideal para:** Refactors arquitectónicos, migraciones de framework o desacoplamiento de servicios.
+### Pipeline 3: Refactorización grande y migración de sistemas (Large Refactoring & Migration Pipeline)
+**Ideal para:** refactors de arquitectura, migraciones de framework, separación de servicios.
 
 ```mermaid
 flowchart LR
     R1[brainstorming] --> R2["writing-plans (skeleton-first)"]
     R2 --> R3[using-git-worktrees]
-    R3 --> R4[subagent-driven-development]
-    R4 --> R5[verification-before-completion]
-    R5 --> R6[requesting-code-review]
-    R6 --> R7[finishing-a-development-branch]
+    R3 --> R4["test-driven-development (characterization)"]
+    R4 --> R5[subagent-driven-development]
+    R5 --> R6[verification-before-completion]
+    R6 --> R7[requesting-code-review]
+    R7 --> R8[finishing-a-development-branch]
 ```
 
-1. **`brainstorming`**: Define contratos de interfaz, estrategias de transición y criterios de paridad.
-2. **`writing-plans` (modo Skeleton-First)**: Diseña primero el slice end-to-end más delgado entre todos los subsistemas.
-3. **`using-git-worktrees`**: Establece worktrees de migración dedicados y duraderos.
-4. **`subagent-driven-development`**: Ejecuta tareas de refactorización por fases con puertas de revisión obligatorias por tarea.
-5. **`verification-before-completion`** + **`requesting-code-review`**: Verificación total de regresión y revisión arquitectónica.
-6. **`finishing-a-development-branch`**: Fusiona la rama de migración, limpia worktrees y finaliza la entrega.
+1. **`brainstorming`:** define los contratos de interfaz, la estrategia de migración y el criterio para comprobar la equivalencia de comportamiento.
+2. **`writing-plans` (modo Skeleton-First):** diseña primero el corte de extremo a extremo más delgado que cruza todos los subsistemas.
+3. **`using-git-worktrees`:** prepara un worktree de migración dedicado y de larga duración.
+4. **`test-driven-development` (protección de caracterización):** antes de tocar el código que vas a refactorizar, fija su comportamiento actual con tests de caracterización que pasen sobre el código sin modificar. Haz que sean las primeras tareas del plan para que cada tarea de refactor posterior se compruebe contra ellos. Si el área ya tiene una cobertura fiable, no escribas tests nuevos: registra la suite que pasa como línea base. Si el área casi no tiene tests, ejecuta antes el Pipeline 4.
+5. **`subagent-driven-development`:** ejecuta las tareas de refactor incremental con puertas de revisión obligatorias por tarea. Un test de caracterización en rojo significa que el comportamiento cambió: detente antes de editar el test y decide si el cambio es intencionado.
+6. **`verification-before-completion`** + **`requesting-code-review`:** verificación completa de regresión y revisión de la arquitectura.
+7. **`finishing-a-development-branch`:** fusiona la rama de migración y limpia el worktree para completar la entrega.
 
 ---
 
-### Pipeline 4: Red de seguridad para código heredado
-**Ideal para:** Códigos heredados sin cobertura automatizada ni patrones consistentes.
+### Pipeline 4: Red de seguridad para código heredado (Legacy Codebase Safety Net)
+**Ideal para:** código heredado sin tests automatizados o con patrones inconsistentes.
 
 ```mermaid
 flowchart LR
     L1[brainstorming] --> L2[writing-plans]
-    L2 --> L3["test-driven-development (characterization)"]
-    L3 --> L4[systematic-debugging]
-    L4 --> L5[verification-before-completion]
+    L2 --> L3[using-git-worktrees]
+    L3 --> L4["test-driven-development (characterization)"]
+    L4 --> L5[systematic-debugging]
+    L5 --> L6[verification-before-completion]
+    L6 --> L7[requesting-code-review]
+    L7 --> L8[finishing-a-development-branch]
 ```
 
-1. **`brainstorming`**: Identifica rutas críticas de negocio y módulos de alto riesgo.
-2. **`writing-plans`**: Crea la hoja de ruta para añadir pruebas de caracterización y de borde.
-3. **`test-driven-development`**: Crea pruebas golden-master y de regresión contra comportamientos existentes con la guardia de caracterización TDD (mutar, verificar fallo, restaurar vía VCS, stay green).
-4. **`systematic-debugging`**: Encuentra defectos ocultos que emergen al establecer baselines.
-5. **`verification-before-completion`**: Consolida barreras de CI automatizadas.
-
-### Meta skill: Forense de sesiones
-
-Fuera de los cuatro pipelines, **`diagnosing-superpowers`** reconstruye qué falló en una sesión pasada desde sus transcripciones en disco: entrevista inicial, descubrimiento de sesión, informes paralelos con evidencia citada y luego un paquete depurado opcional o borrador de GitHub issue. Úsalo cuando una sesión ignoró el plan, repitió trabajo o produjo un resultado inexplicable — y cuando el hallazgo pertenece upstream, también redacta el informe para mantenedores. El servidor MCP solo sirve el contenido del skill; el agente lee los archivos de transcripción del host con sus propias herramientas, así que ninguna transcripción cruza la frontera del servidor.
+1. **`brainstorming`:** identifica las rutas de negocio críticas y los módulos de mayor riesgo.
+2. **`writing-plans`:** crea la hoja de ruta para añadir tests de caracterización y de límites.
+3. **`using-git-worktrees`:** trabaja en un worktree aislado para que los tests nuevos y las correcciones de defectos no lleguen a la rama principal antes de la revisión.
+4. **`test-driven-development`:** usa la protección de caracterización de TDD (mutar → ver que falla → restaurar con el VCS → mantener en verde) para escribir tests golden-master y de regresión sobre el comportamiento existente.
+5. **`systematic-debugging`:** investiga la causa raíz de los defectos ocultos que salgan a la luz al establecer la línea base de tests.
+6. **`verification-before-completion`:** consolida la barrera de tests automatizados en CI.
+7. **`requesting-code-review`:** revisa los tests añadidos como entregable. ¿Fijan el comportamiento real y no detalles de implementación? ¿Cada defecto corregido tiene un test que falla sin la corrección?
+8. **`finishing-a-development-branch`:** presenta las opciones de fusionar/PR/conservar y limpia el worktree. Si lo siguiente es un refactor, continúa con el Pipeline 3 desde la línea base completada.
 
 ---
 
-## 5. Esquema de metadatos de skills en planes
+### Pipeline 5: Quick Fix
+**Ideal para:** un solo bug reproducible con un alcance conocido, donde el coste de un worktree completo, el envío multiagente y el ritual de ramas supera al de la propia corrección.
 
-En planes generados por `writing-plans`, especifica los skills recomendados por tarea:
+```mermaid
+flowchart LR
+    Q1[systematic-debugging] --> Q2[test-driven-development]
+    Q2 --> Q3[verification-before-completion]
+    Q3 -. "regression or new failure" .-> Q1
+```
+
+1. **`systematic-debugging`:** reproduce el fallo y confirma la causa raíz antes de cambiar nada. No te saltes este paso aunque la corrección parezca obvia.
+2. **`test-driven-development`:** escribe un test que falle y reproduzca el bug, haz el cambio mínimo que lo ponga en verde y refactoriza solo si hace falta.
+3. **`verification-before-completion`:** ejecuta la suite de tests completa, la comprobación de tipos y el linter, no solo el test nuevo.
+
+**Permanece en este pipeline solo mientras se cumpla todo lo siguiente:** hay una única causa raíz sospechosa, no hay cambios de interfaz o de comportamiento más allá del bug y no hace falta una investigación en paralelo. Si no, escala como se describe en "Elegir según el tamaño de la tarea". Mantén los commits en local; hacer push, abrir una PR y fusionar siguen siendo decisiones explícitas tuyas, como en los demás pipelines.
+
+---
+
+### Recetas por escenario (Scenario Recipes)
+
+Las recetas son cadenas ligeras con los mismos skills para situaciones que los cinco pipelines no nombran. Todas conservan los principios de seguridad de la sección 3. Los skills entre paréntesis son opcionales.
+
+**Ingeniería del día a día**
+
+| Receta | Cadena | Regla clave |
+| :--- | :--- | :--- |
+| **Optimización de rendimiento (Performance Optimization)** | `systematic-debugging` (medir y perfilar) ➔ `using-git-worktrees` ➔ `test-driven-development` (fijar el comportamiento, añadir una comprobación de presupuesto) ➔ `verification-before-completion` ➔ `requesting-code-review` | No cambies nada sin una cifra de referencia. Vuelve a ejecutar el mismo comando después e informa de las cifras de antes y después. El comportamiento debe seguir idéntico. |
+| **Respuesta a una revisión (Review Feedback Response)** | `receiving-code-review` ➔ `test-driven-development` o `systematic-debugging` por hallazgo ➔ `verification-before-completion` ➔ `requesting-code-review` sobre el diff de la corrección | Verifica primero cada hallazgo contra el código. Si una sugerencia es incorrecta, responde con argumentos. Implementa los hallazgos de uno en uno. |
+| **Actualización de dependencia o runtime (Dependency or Runtime Upgrade)** | `using-git-worktrees` ➔ `verification-before-completion` (línea base en verde) ➔ actualizar ➔ `systematic-debugging` por cada rotura (`dispatching-parallel-agents` si las roturas son independientes) ➔ `verification-before-completion` ➔ `requesting-code-review` ➔ `finishing-a-development-branch` | Sube una sola cosa a la vez. Un escenario con "upgrade" recomienda el Pipeline 3; usa esta receta cuando solo se mueve la dependencia y el comportamiento no debería cambiar. |
+| **Hotfix en producción (Production Hotfix)** | `systematic-debugging` ➔ `test-driven-development` (reproducción mínima que falla) ➔ `verification-before-completion` ➔ `requesting-code-review` ➔ `finishing-a-development-branch` | El Pipeline 5 más una revisión y un cierre de rama obligatorios. Publica el cambio mínimo y continúa con la corrección de fondo mediante el Pipeline 2. |
+| **Spike / prototipo (Spike / Prototype)** | `brainstorming` (la pregunta que responde el spike) ➔ `using-git-worktrees` (desechable) ➔ explorar ➔ anotar la respuesta | Omitir TDD en código desechable requiere el visto bueno de tu compañero humano. El código del spike nunca se fusiona: inicia el Pipeline 1 a partir de la respuesta. Solo se descarta cuando tu compañero humano lo pide. |
+| **Retomar trabajo interrumpido (Resume Interrupted Work)** | `using-superpowers` ➔ leer el plan, la especificación y el ledger ➔ `using-git-worktrees` (confirmar que es el espacio correcto) ➔ `executing-plans` o `subagent-driven-development` desde la primera tarea sin terminar ➔ `verification-before-completion` | El ledger es la memoria: vuelve a ejecutar los tests de línea base antes de continuar y no rehagas tareas ya registradas en el ledger. |
+
+**Más allá del código backend**
+
+| Receta | Cadena | Regla clave |
+| :--- | :--- | :--- |
+| **Cambio de frontend / UI (Frontend / UI Change)** | `brainstorming` (estados, accesibilidad, responsive) ➔ `using-git-worktrees` ➔ `test-driven-development` (lógica y comportamiento de componentes) ➔ `verification-before-completion` ➔ `requesting-code-review` | La verificación incluye ejecutar la app y usar el flujo modificado, no solo la suite de tests. |
+| **Datos / ML / analítica (Data / ML / Analytics)** | `brainstorming` (hipótesis, métrica, conjunto de datos) ➔ `test-driven-development` (transformaciones sobre fixtures pequeños) ➔ `verification-before-completion` ➔ `requesting-code-review` | Vuelve a ejecutar de extremo a extremo con semillas fijas y registra las cifras. Las afirmaciones sobre resultados necesitan la salida de la nueva ejecución. |
+| **Infraestructura / configuración (Infrastructure / Config)** | `brainstorming` (radio de impacto, rollback) ➔ `using-git-worktrees` ➔ `verification-before-completion` (salida de dry-run o plan) ➔ `requesting-code-review` ➔ `finishing-a-development-branch` | Aplicar en un entorno real es una decisión explícita tuya, igual que un push o una fusión. |
+| **Corrección de seguridad (Security Fix)** | `systematic-debugging` (reproducir) ➔ `test-driven-development` (test de regresión que falla ante el defecto) ➔ `verification-before-completion` ➔ `requesting-code-review` | Sigue tu propio proceso de divulgación antes de poner detalles en un commit o una PR públicos. |
+| **Documentación, investigación, redacción (Docs, Research, Writing)** | `brainstorming` (lector, alcance) ➔ `writing-plans` (trabajos largos) ➔ `verification-before-completion` ➔ `requesting-code-review` | No hay comando de tests: reabre el entregable y comprueba cada parte de lo pedido. |
+| **Creación de skills (Skill Authoring)** | `writing-skills` ➔ probar el skill con escenarios realistas ➔ `requesting-code-review` | Trata los skills como código: no escribas un skill sin un escenario que falle primero. |
+
+---
+
+### Bucles de fallo (Failure Loops)
+
+Los diagramas muestran el camino feliz. Cuando falla una puerta, no avances a la fuerza: vuelve a la fase que puede arreglarla.
+
+| Puerta que falla | Vuelve a | Regla |
+| :--- | :--- | :--- |
+| La revisión del diseño o `builder-check` encuentra un hueco | `brainstorming` | Corrige la especificación de diseño y vuelve a ejecutar la comprobación. |
+| `plan-reviewer` rechaza el plan | `writing-plans` | Corrige el plan y revísalo de nuevo. |
+| Un test nuevo pasa antes de cambiar el código | `test-driven-development` | Arregla el test: primero debe fallar por la razón correcta. |
+| La revisión por tarea encuentra problemas (`subagent-driven-development`) | La misma tarea | Ronda de corrección y luego un `sdd-re-review` acotado. Límite de 5 rondas; al alcanzarlo, dictamina cada hallazgo abierto y regístralo en el ledger. |
+| La verificación falla | El paso que hizo el cambio | Si la causa no está clara, ve a `systematic-debugging`. No declares que está terminado. |
+| La revisión de código tiene hallazgos bloqueantes | `receiving-code-review` y luego corregir | Vuelve a ejecutar la verificación y pide de nuevo la revisión sobre el diff de la corrección. |
+| Tres correcciones fallidas en `systematic-debugging` | `brainstorming` | Cuestiona la arquitectura en lugar de intentar una cuarta corrección. |
+
+---
+
+### Meta skill: forense de sesiones (Session Forensics)
+
+Fuera de los cinco pipelines, **`diagnosing-superpowers`** reconstruye qué salió mal en sesiones pasadas a partir de las transcripciones en disco. Entrevista, identifica las sesiones, genera un informe de analistas en paralelo con evidencia citada y, opcionalmente, un paquete anonimizado o un borrador de issue de GitHub. Úsalo cuando una sesión ignoró el plan, repitió trabajo o produjo un resultado inexplicable. El servidor MCP solo sirve el contenido del skill; el agente lee las transcripciones con sus propias herramientas, así que nunca cruzan el límite del servidor.
+
+---
+
+## 5. Esquema de metadatos de skills guiado por el plan (Plan-Driven Skill Metadata Schema)
+
+Los planes producidos por `writing-plans` especifican un skill recomendado por tarea:
 
 ```markdown
-### Task 1: Implement Token Authentication Middleware
+### Task 1: Implementar el middleware de autenticación por token (Token Authentication Middleware)
 
 **Files:**
 - Create: `src/auth/jwt.ts`
@@ -156,69 +248,63 @@ En planes generados por `writing-plans`, especifica los skills recomendados por 
 **Recommended Skill:** `superpowers:test-driven-development` (or relevant skill)
 
 **Checklist:**
-- [ ] 1. Write failing test for expired and invalid signatures (FAIL) — verify with: `npm test`
-- [ ] 2. Implement minimal signature verification (PASS) — verify with: `npm test`
-- [ ] 3. Refactor with strict type safety — verify with: `npx tsc --noEmit`
+- [ ] 1. Escribir los tests que fallan para firmas caducadas y no válidas (FAIL) — verify with: `npm test`
+- [ ] 2. Implementar la verificación mínima de la firma (PASS) — verify with: `npm test`
+- [ ] 3. Refactorizar con seguridad de tipos estricta — verify with: `npx tsc --noEmit`
 ```
 
-### Protocolo de despacho controlador → subagente
-Cuando el agente controlador despacha un subagente de tarea:
+### Protocolo de despacho del controlador al subagente
+Cuando un agente controlador despacha un subagente para una tarea:
 1. El controlador lee el `Recommended Skill` indicado en la tarea del plan.
-2. El controlador inyecta instrucciones o guía al subagente para cargar ese skill vía `read_skill(skill_name)`.
-3. El subagente ejecuta bajo la metodología estricta de ese skill (p. ej. Red-Green-Refactor).
+2. El controlador ordena al subagente que cargue ese skill con `read_skill(skill_name)`.
+3. El subagente ejecuta la tarea siguiendo la metodología estricta de ese skill (por ejemplo, Red-Green-Refactor).
 
 ---
 
 ## 6. Referencia de MCP Prompts nativos
 
-`superpowers-mcp` ofrece MCP prompts nativos listos para usar en IDEs (Cursor, Antigravity, VS Code, Devin Desktop):
+`superpowers-mcp` ofrece MCP prompts nativos listos para usar en tus IDE (Cursor, Antigravity, VS Code, Devin Desktop):
 
 | MCP Prompt | Argumentos | Propósito |
 | :--- | :--- | :--- |
-| **`feature-pipeline`** | `feature_name` requerido, `requirements` opcional | Lanzador interactivo de desarrollo de funcionalidades end-to-end. |
-| **`structured-debug`** | `issue_description`, `failing_tests` | Lanzador interactivo de depuración sistemática e investigación multiagente opcional. |
-| **`skill-composition`** | `scenario` | Recomendador dinámico de composición para tareas de funcionalidad, debug, refactor o legado. |
-| **`session-start`** | - | Inyecta el contexto fundacional de Superpowers y reglas de invocación. |
-| **`sdd-implementer`** | `brief_file`, `task_name`, ... | Plantilla de prompt de subagente implementador de tareas SDD. |
-| **`sdd-task-reviewer`** | `brief_file`, `report_file`, `review_file`, ... | Plantilla de prompt revisor de spec y calidad por tarea SDD. |
-| **`sdd-re-review`** | `brief_file`, `review_file`, `previous_findings`, ... | Plantilla de re-revisor SDD de alcance de ronda de corrección. |
-| **`builder-check`** | `design_file, domain` | Prompt de verificación del diseño aprobado desde la óptica del constructor. |
-| **`plan-reviewer`** | `plan_file`, `spec_file` | Plantilla de prompt revisor adversarial de planes de implementación. |
+| **`feature-pipeline`** | `feature_name` obligatorio, `requirements` opcional | Lanzador interactivo para iniciar el desarrollo de una funcionalidad de extremo a extremo. |
+| **`structured-debug`** | `issue_description`, `failing_tests` | Lanzador interactivo para iniciar la depuración sistemática y, opcionalmente, una investigación multiagente. |
+| **`skill-composition`** | `scenario` | Recomienda dinámicamente la composición de skills adecuada para tareas de funcionalidades, depuración, refactor y código heredado. |
+| **`session-start`** | - | Inyecta el contexto base de Superpowers y las reglas de invocación de skills. |
+| **`sdd-implementer`** | `brief_file`, `task_name`, ... | Plantilla de prompt para el subagente implementador de tareas SDD. |
+| **`sdd-task-reviewer`** | `brief_file`, `report_file`, `review_file`, ... | Plantilla de prompt del revisor de especificación y calidad por tarea en SDD. |
+| **`sdd-re-review`** | `brief_file`, `review_file`, `previous_findings`, ... | Plantilla de prompt del revisor acotado para las rondas de corrección de SDD. |
+| **`builder-check`** | `design_file, domain` | Prompt de builder-check con ojos nuevos: el builder lee el diseño aprobado y lista las preguntas que aún necesita hacer. |
+| **`plan-reviewer`** | `plan_file`, `spec_file` | Plantilla de prompt del revisor adversarial del plan de implementación. |
 
 ---
 
-## 7. Guía práctica de uso
+## 7. Guía de uso práctico (Practical Usage Guide)
 
-Con `superpowers-mcp` instalado, parte de un MCP prompt nativo y deja que sus instrucciones carguen los skills necesarios.
+Una vez instalado `superpowers-mcp`, empieza por un MCP prompt nativo y deja que sus instrucciones carguen los skills necesarios.
 
-### Método A: Menú de MCP Prompts (recomendado)
-En un cliente con soporte de MCP prompts:
-1. Confirma que el servidor MCP `superpowers` configurado está conectado.
-2. **Nueva funcionalidad**: Selecciona `feature-pipeline` e indica `feature_name` más `requirements` opcional.
-3. **Resolución y bugfixes**: Selecciona `structured-debug` y pega los logs de error o nombres de pruebas que fallan.
-4. **Tareas personalizadas / arquitectura**: Selecciona `skill-composition` para que la IA recomiende el mejor pipeline para tu escenario.
+### Método A: menú de MCP Prompts (recomendado)
+En un cliente que admita MCP prompts:
+1. Comprueba que el servidor MCP `superpowers` que configuraste está conectado.
+2. **Desarrollar una funcionalidad nueva:** elige `feature-pipeline` e introduce `feature_name` y, si quieres, `requirements`.
+3. **Resolver problemas y corregir bugs:** elige `structured-debug` y pega el registro de errores o el nombre del test que falla.
+4. **Tareas personalizadas o de arquitectura:** elige `skill-composition` para que la IA recomiende el mejor pipeline para tu situación.
 
-Tu cliente también puede exponer un slash command con namespace. Consulta su selector de prompts para la sintaxis exacta en lugar de asumir que `/feature-pipeline` es portable.
+Algunos clientes también ofrecen slash commands con espacio de nombres. Consulta el selector de prompts para ver la sintaxis exacta.
 
-### Método B: Alternativa en lenguaje natural
-Puedes pedir al agente que siga un flujo nombrado, pero esto no garantiza que el cliente recupere el MCP prompt nativo. Para uso determinista, selecciónalo desde el menú de MCP Prompts.
-- *«Sigue el `feature-pipeline` para construir [Nombre de funcionalidad].»*
-- *«Ejecuta el flujo `structured-debug` sobre este error: [Pega error / traza].»*
-- *«Aplica el Pipeline de refactorización de `docs/skill-compositions.es.md` para refactorizar [Módulo].»*
+### Método B: alternativa en lenguaje natural
+También puedes pedirle al agente que siga un flujo con nombre, aunque no hay garantía de que el cliente cargue el MCP prompt nativo. Para un uso fiable, elígelo desde el menú de MCP Prompts:
+- *"Sigue `feature-pipeline` para construir [nombre de la funcionalidad]."*
+- *"Ejecuta el flujo `structured-debug` para este error: [pega el error / la traza]"*
+- *"Usa el Refactoring Pipeline de `docs/skill-compositions.es.md` para refactorizar [módulo]."*
 
-### 💬 Ejemplo interactivo paso a paso:
+### 💬 Ejemplo del flujo de conversación (paso a paso):
 ```text
-[You]: (Selects the `feature-pipeline` MCP prompt and enters "coupon code checkout system".)
-  ↓
-[AI]: (Loads brainstorming with `read_skill`) "Understood. Does the coupon have an expiry date, and can it stack with site-wide sales?"
-  ↓
-[You]: "It has an expiry date, and it cannot stack."
-  ↓
-[AI]: (After design approval, loads `writing-plans`) "Created implementation plan at docs/superpowers/plans/... Please review."
-  ↓
-[You]: "Looks good, proceed."
-  ↓
-[AI]: (Creates or verifies a worktree ➔ uses SDD or the inline fallback ➔ implements via TDD ➔ verifies ➔ reviews ➔ presents branch-finishing choices)
-  ↓
-[AI]: "All tasks and full test suite passed (100%). Code review clean. Branch ready for merge!"
+[Tú]: (Eliges `feature-pipeline` e introduces "sistema de pago con códigos de cupón")
+[IA]: (Carga brainstorming con `read_skill`) "¿Los cupones caducan? ¿Se pueden combinar con ofertas de todo el sitio?"
+[Tú]: "Caducan y no se pueden combinar."
+[IA]: (Carga `writing-plans` tras aprobar el diseño) "He creado el plan en docs/superpowers/plans/.... Por favor, revísalo."
+[Tú]: "Se ve bien. Adelante."
+[IA]: (Worktree ➔ SDD o alternativa inline ➔ TDD ➔ verificación ➔ revisión ➔ opciones de cierre de la rama)
+[IA]: "Todas las tareas y la suite de tests completa pasan, y la revisión está limpia. ¡La rama está lista para fusionar!"
 ```
