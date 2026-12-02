@@ -70,9 +70,19 @@ const baseConfig = {
 const serverConfig = {
     ...baseConfig,
     entryPoints: ["src/server.ts"],
-    outfile: path.join(__dirname, "out", "server.js"),
+    // The real server bundle. out/server.js is a tiny launcher (below) that enables
+    // Node's compile cache first, so this large bundle is compiled once and reused.
+    outfile: path.join(__dirname, "out", "server-main.js"),
     // No "vscode" external — server has NO vscode dependency
     external: [],
+    format: "cjs",
+};
+
+const launcherConfig = {
+    ...baseConfig,
+    entryPoints: ["src/launcher.ts"],
+    outfile: path.join(__dirname, "out", "server.js"),
+    external: ["./server-main.js"],
     format: "cjs",
     banner: {
         js: "#!/usr/bin/env node",
@@ -109,6 +119,7 @@ async function build() {
     if (isWatch) {
         const contexts = await Promise.all([
             esbuild.context(serverConfig),
+            esbuild.context(launcherConfig),
             esbuild.context(managerConfig),
             esbuild.context(setupConfig),
             esbuild.context(setupRunnerConfig),
@@ -118,6 +129,7 @@ async function build() {
     } else {
         await Promise.all([
             esbuild.build(serverConfig),
+            esbuild.build(launcherConfig),
             esbuild.build(managerConfig),
             esbuild.build(setupConfig),
             esbuild.build(setupRunnerConfig),

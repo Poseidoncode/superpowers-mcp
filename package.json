@@ -31,6 +31,7 @@
   },
   "files": [
     "out/server.js",
+    "out/server-main.js",
     "out/setup.js",
     "out/setup-runner.js",
     "scripts",

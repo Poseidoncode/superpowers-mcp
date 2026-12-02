@@ -13,7 +13,6 @@ import {
     McpError,
 } from "@modelcontextprotocol/sdk/types.js";
 import { SkillsManager } from "./skills-manager.js";
-import { runSetupCli } from "./setup-runner.js";
 import {
     FEATURE_PIPELINE,
     STRUCTURED_DEBUG_PIPELINE,
@@ -1461,6 +1460,8 @@ async function main() {
     const firstCommand = args.find((a) => !a.startsWith("-"));
     if (args.includes("--setup") || firstCommand === "setup" || firstCommand === "install") {
         try {
+            // Lazy: setup code is only needed for `--setup`, so keep it off the MCP startup path.
+            const { runSetupCli } = await import("./setup-runner.js");
             await runSetupCli(args);
         } catch (err) {
             console.error("Setup failed:", err);
