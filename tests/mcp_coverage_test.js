@@ -189,7 +189,7 @@ async function main() {
         failures.push(`3a (composition guide resource is readable): ${err.message}`);
     }
     check("3a (composition guide resource is readable)", () => {
-        assert.ok(guideText.includes("Four Standard Workflow Pipelines"), "guide resource returned the wrong content");
+        assert.ok(guideText.includes("Five Standard Workflow Pipelines"), "guide resource returned the wrong content");
         assert.ok(guideText.includes("feature-pipeline"), "guide resource does not document feature-pipeline");
     });
 
@@ -379,6 +379,9 @@ async function main() {
         };
         assert.strictEqual(pipelineFor("fix a bug"), "2", '"bug" -> Pipeline 2');
         assert.strictEqual(pipelineFor("debugging"), "2", '"debugging" -> Pipeline 2');
+        assert.strictEqual(pipelineFor("quick fix for a typo bug"), "5", '"quick fix" -> Pipeline 5');
+        assert.strictEqual(pipelineFor("small bug in the parser"), "5", '"small bug" -> Pipeline 5');
+        assert.strictEqual(pipelineFor("fix flaky tests"), "2", 'a plain fix without a small/quick signal stays on Pipeline 2');
         assert.strictEqual(pipelineFor("refactor the parser"), "3", '"refactor" -> Pipeline 3');
         assert.strictEqual(pipelineFor("upgrade deps"), "3", '"upgrade" -> Pipeline 3');
         assert.strictEqual(pipelineFor("legacy code safety"), "4", '"legacy" -> Pipeline 4');

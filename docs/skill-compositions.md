@@ -15,10 +15,29 @@ These prompts are **interactive workflow launchers**, not server-side automation
 | Investigate and fix a complex bug | `structured-debug` | Starts the structured debugging workflow. |
 | Plan a large refactor or migration | `skill-composition` with a refactor scenario | Recommends Pipeline 3; there is no dedicated launcher prompt yet. |
 | Stabilize a legacy codebase | `skill-composition` with a legacy scenario | Recommends Pipeline 4; there is no dedicated launcher prompt yet. |
+| Fix a small, well-understood bug | `skill-composition` with a scenario such as "quick fix: ..." | Recommends Pipeline 5 (Quick Fix) on an explicit small/quick signal; a plain "fix a bug" scenario still recommends Pipeline 2. There is no dedicated launcher prompt. |
 
 The portable invocation method is your client's **MCP Prompts menu**. Slash-command names vary by client and may include the configured MCP server name. Merely mentioning a prompt name in ordinary chat does not guarantee that the client will retrieve that MCP prompt.
 
 The same guide is exposed to MCP clients as `guide://superpowers/skill-compositions`.
+
+### Pick by Task Size
+
+Start with the lightest pipeline that covers the risk, and escalate when the evidence says so.
+
+| Situation | Use |
+| :--- | :--- |
+| Typo, comment, or docs-only edit with no behavior change | No pipeline: make the edit, then run `verification-before-completion` if a check exists. |
+| One reproducible bug, suspected area is known | Pipeline 5 (Quick Fix) |
+| Several failures, flaky tests, unknown cause, or a production incident | Pipeline 2 |
+| New feature or module | Pipeline 1 |
+| Restructure that must preserve behavior | Pipeline 3 (run Pipeline 4 first when the area has no tests) |
+| Untested or inconsistent legacy code | Pipeline 4 |
+
+**Escalation rules:**
+- Pipeline 5 becomes Pipeline 2 when the root cause is still unknown after the first hypothesis fails, or when `systematic-debugging` reaches three failed fixes and tells you to question the architecture.
+- Pipeline 5 becomes Pipeline 1 when the fix turns out to need new behavior or an interface change.
+- Pipeline 4 feeds Pipeline 3: once characterization tests pin the current behavior, the refactor can proceed with a real safety net.
 
 ### Prerequisites
 
@@ -47,7 +66,7 @@ When composing skills, always enforce these five safety mechanisms:
 
 ---
 
-## 4. Four Standard Workflow Pipelines
+## 4. Five Standard Workflow Pipelines
 
 ### Pipeline 1: End-to-End Feature Development
 **Ideal for:** Building new features, major modules, or core subsystem enhancements.
@@ -104,18 +123,20 @@ flowchart LR
 flowchart LR
     R1[brainstorming] --> R2["writing-plans (skeleton-first)"]
     R2 --> R3[using-git-worktrees]
-    R3 --> R4[subagent-driven-development]
-    R4 --> R5[verification-before-completion]
-    R5 --> R6[requesting-code-review]
-    R6 --> R7[finishing-a-development-branch]
+    R3 --> R4["test-driven-development (characterization)"]
+    R4 --> R5[subagent-driven-development]
+    R5 --> R6[verification-before-completion]
+    R6 --> R7[requesting-code-review]
+    R7 --> R8[finishing-a-development-branch]
 ```
 
 1. **`brainstorming`**: Define interface contracts, transition strategies, and parity validation criteria.
 2. **`writing-plans` (Skeleton-First Mode)**: Design the thinnest end-to-end slice across all subsystems first.
 3. **`using-git-worktrees`**: Establish dedicated long-lived migration worktrees.
-4. **`subagent-driven-development`**: Execute phased refactoring tasks with mandatory per-task review gates.
-5. **`verification-before-completion`** + **`requesting-code-review`**: Full regression verification and architectural review.
-6. **`finishing-a-development-branch`**: Merge migration branch, clean up worktrees, and finalize delivery.
+4. **`test-driven-development` (characterization guard)**: Before touching the code being refactored, pin its current behavior with characterization tests that pass against the unmodified code. Put these in the plan as the first tasks, so every later refactoring task is checked against them. If the area already has trustworthy coverage, skip writing new tests and record the passing suite as the baseline instead. When the area has little or no coverage, run Pipeline 4 first.
+5. **`subagent-driven-development`**: Execute phased refactoring tasks with mandatory per-task review gates. A characterization test that turns red means behavior changed: stop and decide whether the change is intended before editing the test.
+6. **`verification-before-completion`** + **`requesting-code-review`**: Full regression verification and architectural review.
+7. **`finishing-a-development-branch`**: Merge migration branch, clean up worktrees, and finalize delivery.
 
 ---
 
@@ -125,20 +146,46 @@ flowchart LR
 ```mermaid
 flowchart LR
     L1[brainstorming] --> L2[writing-plans]
-    L2 --> L3["test-driven-development (characterization)"]
-    L3 --> L4[systematic-debugging]
-    L4 --> L5[verification-before-completion]
+    L2 --> L3[using-git-worktrees]
+    L3 --> L4["test-driven-development (characterization)"]
+    L4 --> L5[systematic-debugging]
+    L5 --> L6[verification-before-completion]
+    L6 --> L7[requesting-code-review]
+    L7 --> L8[finishing-a-development-branch]
 ```
 
 1. **`brainstorming`**: Identify critical business paths and high-risk modules.
 2. **`writing-plans`**: Create a roadmap for adding characterization and boundary tests.
-3. **`test-driven-development`**: Author golden-master and regression tests against existing behaviors using the TDD characterization guard (mutate, verify failure, restore via VCS, stay green).
-4. **`systematic-debugging`**: Root-cause hidden defects surfaced while establishing test baselines.
-5. **`verification-before-completion`**: Solidify automated CI test barriers.
+3. **`using-git-worktrees`**: Work in an isolated worktree so the new tests and any defect fixes stay off the main branch until reviewed.
+4. **`test-driven-development`**: Author golden-master and regression tests against existing behaviors using the TDD characterization guard (mutate, verify failure, restore via VCS, stay green).
+5. **`systematic-debugging`**: Root-cause hidden defects surfaced while establishing test baselines.
+6. **`verification-before-completion`**: Solidify automated CI test barriers.
+7. **`requesting-code-review`**: Review the added tests as the deliverable: do they pin real behavior rather than implementation details, and is every fixed defect covered by a test that fails without the fix?
+8. **`finishing-a-development-branch`**: Present the merge/PR/keep choices and clean up the worktree. If a refactor is next, continue into Pipeline 3 from the finished baseline.
+
+---
+
+### Pipeline 5: Quick Fix
+**Ideal for:** A single reproducible bug in a known area, where a full worktree, multi-agent dispatch, and branch ceremony would cost more than the fix.
+
+```mermaid
+flowchart LR
+    Q1[systematic-debugging] --> Q2[test-driven-development]
+    Q2 --> Q3[verification-before-completion]
+    Q3 -. "regression or new failure" .-> Q1
+```
+
+1. **`systematic-debugging`**: Reproduce the failure and confirm the root cause before changing anything. Do not skip this because the fix looks obvious.
+2. **`test-driven-development`**: Write one failing test that reproduces the bug, make the smallest change that turns it green, then refactor only if needed.
+3. **`verification-before-completion`**: Run the full test suite, type checks, and linter, not just the new test.
+
+**Stay in this pipeline only while all of these hold:** one suspected root cause, no interface or behavior change beyond the bug, and no parallel investigations. Otherwise escalate as described in "Pick by Task Size". Commits stay local, and any push, PR, or merge remains an explicit user decision, as in every other pipeline.
+
+---
 
 ### Meta Skill: Session Forensics
 
-Outside the four pipelines, **`diagnosing-superpowers`** reconstructs what went wrong in a past session from its on-disk transcripts: intake interview, session discovery, parallel analyst reports with cited evidence, then an optional scrubbed bundle or GitHub issue draft. Reach for it when a session ignored the plan, repeated work, or produced a result nobody can explain — and when the finding belongs upstream, it drafts the maintainer report too. The MCP server only serves the skill content; the agent reads the host's transcript files with its own tools, so no transcript ever crosses the server boundary.
+Outside the five pipelines, **`diagnosing-superpowers`** reconstructs what went wrong in a past session from its on-disk transcripts: intake interview, session discovery, parallel analyst reports with cited evidence, then an optional scrubbed bundle or GitHub issue draft. Reach for it when a session ignored the plan, repeated work, or produced a result nobody can explain — and when the finding belongs upstream, it drafts the maintainer report too. The MCP server only serves the skill content; the agent reads the host's transcript files with its own tools, so no transcript ever crosses the server boundary.
 
 ---
 

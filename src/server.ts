@@ -1169,7 +1169,11 @@ ${skillContent}
             // Word-anchored so a keyword buried inside an unrelated longer word
             // ("reNEWal") does not select a pipeline. The build branch also accepts
             // a prefix, since "rebuild" is a real request that anchoring alone drops.
-            if (/\b(debug\w*|troubleshoot\w*|bug|fix(?:ing|ed)?)\b/.test(lower)) {
+            // Quick Fix is only recommended on an explicit "small/quick" signal; a bare
+            // "fix a bug" still goes to the fuller debugging pipeline (Pipeline 2).
+            if (/\b(?:quick|small|minor|trivial|simple|one-line)[- ]?(?:fix|bug)\b|\bquick[- ]?fix\b/.test(lower)) {
+                scenarioFocus = "\n> **Recommended Pipeline Focus:** Pipeline 5 (Quick Fix)\n";
+            } else if (/\b(debug\w*|troubleshoot\w*|bug|fix(?:ing|ed)?)\b/.test(lower)) {
                 scenarioFocus = "\n> **Recommended Pipeline Focus:** Pipeline 2 (Structured Debugging & Troubleshooting)\n";
             } else if (/\b(refactor\w*|migrat\w*|upgrad\w*)/.test(lower)) {
                 scenarioFocus = "\n> **Recommended Pipeline Focus:** Pipeline 3 (Large Refactoring & System Migration)\n";
@@ -1195,10 +1199,15 @@ The canonical published guide is available as the MCP resource \`${COMPOSITIONS_
    \`systematic-debugging\` ➔ \`using-git-worktrees\` ➔ \`dispatching-parallel-agents\` ➔ \`test-driven-development\` ➔ \`verification-before-completion\` ➔ \`requesting-code-review\` ➔ \`finishing-a-development-branch\`
 
 3. **Large Refactoring & System Migration:**
-   \`brainstorming\` ➔ \`writing-plans\` (skeleton-first) ➔ \`using-git-worktrees\` ➔ \`subagent-driven-development\` ➔ \`verification-before-completion\` ➔ \`requesting-code-review\` ➔ \`finishing-a-development-branch\`
+   \`brainstorming\` ➔ \`writing-plans\` (skeleton-first) ➔ \`using-git-worktrees\` ➔ \`test-driven-development\` (characterization tests first) ➔ \`subagent-driven-development\` ➔ \`verification-before-completion\` ➔ \`requesting-code-review\` ➔ \`finishing-a-development-branch\`
 
 4. **Legacy Codebase Safety Net:**
-   \`brainstorming\` ➔ \`writing-plans\` ➔ \`test-driven-development\` (characterization tests) ➔ \`systematic-debugging\` ➔ \`verification-before-completion\`
+   \`brainstorming\` ➔ \`writing-plans\` ➔ \`using-git-worktrees\` ➔ \`test-driven-development\` (characterization tests) ➔ \`systematic-debugging\` ➔ \`verification-before-completion\` ➔ \`requesting-code-review\` ➔ \`finishing-a-development-branch\`
+
+5. **Quick Fix (single reproducible bug in a known area):**
+   \`systematic-debugging\` ➔ \`test-driven-development\` ➔ \`verification-before-completion\` (loop back to debugging on regression; escalate to Pipeline 2 if the root cause stays unknown or three fixes fail)
+
+Pick the lightest pipeline that covers the risk; the full size-based decision table is in the guide resource.
 
 Use \`read_skill(skill_name)\` to inspect any skill before starting.`;
 
