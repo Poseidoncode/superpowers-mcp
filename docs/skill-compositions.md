@@ -7,7 +7,7 @@
 
 ## 1. Choose a Workflow
 
-These prompts are **interactive workflow launchers**, not server-side automation. Selecting one adds structured instructions to the conversation; the host agent must have file, terminal, and Git access and must call `read_skill` for each stage. The workflow pauses whenever a skill requires design approval, plan review, or a branch-finishing choice.
+These prompts are **interactive workflow launchers**, not server-side automation. Selecting one adds structured instructions to the conversation; the host agent needs file, terminal, and Git access and must call `read_skill` for each stage. The workflow pauses for design approval, plan review, and branch-finishing choices.
 
 | Goal | MCP Prompt | What It Does |
 | :--- | :--- | :--- |
@@ -15,11 +15,12 @@ These prompts are **interactive workflow launchers**, not server-side automation
 | Investigate and fix a complex bug | `structured-debug` | Starts the structured debugging workflow. |
 | Plan a large refactor or migration | `skill-composition` with a refactor scenario | Recommends Pipeline 3; there is no dedicated launcher prompt yet. |
 | Stabilize a legacy codebase | `skill-composition` with a legacy scenario | Recommends Pipeline 4; there is no dedicated launcher prompt yet. |
+| Optimize, hotfix, spike, resume, review feedback, or non-backend work | See "Scenario Recipes" in section 4 | `skill-composition` names a recipe when the scenario says so (for example "hotfix", "optimize", "prototype"). |
 | Fix a small, well-understood bug | `skill-composition` with a scenario such as "quick fix: ..." | Recommends Pipeline 5 (Quick Fix) on an explicit small/quick signal; a plain "fix a bug" scenario still recommends Pipeline 2. There is no dedicated launcher prompt. |
 
-The portable invocation method is your client's **MCP Prompts menu**. Slash-command names vary by client and may include the configured MCP server name. Merely mentioning a prompt name in ordinary chat does not guarantee that the client will retrieve that MCP prompt.
+The portable invocation method is your client's **MCP Prompts menu**. Slash-command names vary by client, and merely mentioning a prompt name in chat does not guarantee the client retrieves it.
 
-The same guide is exposed to MCP clients as `guide://superpowers/skill-compositions`.
+The same guide is exposed to MCP clients as `guide://superpowers/skill-compositions`. To save context, read one part instead: `guide://superpowers/skill-compositions/index` lists the sections, and `guide://superpowers/skill-compositions/<section>` returns a single pipeline or recipe.
 
 ### Pick by Task Size
 
@@ -48,9 +49,7 @@ Start with the lightest pipeline that covers the risk, and escalate when the evi
 
 ## 2. Why Skill Compositions Matter
 
-The 15 core skills in `superpowers-mcp` span the entire software development lifecycle (SDLC): from requirements discovery, architecture planning, isolated workspace setup, test-driven development (TDD), and systematic debugging, to full verification, code review, and branch integration.
-
-While each atomic skill acts as a precision engineering tool, production-grade development requires **workflow orchestration**. Skill compositions transform ad-hoc AI interactions into disciplined, reproducible, and safety-guarded engineering pipelines.
+The 15 core skills in `superpowers-mcp` span the software development lifecycle, from requirements discovery and planning through TDD, debugging, verification, code review, and branch integration. Each skill is a precise tool; production work needs **workflow orchestration**. Compositions turn ad-hoc AI interactions into disciplined, reproducible, safety-guarded pipelines.
 
 ---
 
@@ -58,7 +57,7 @@ While each atomic skill acts as a precision engineering tool, production-grade d
 
 When composing skills, always enforce these five safety mechanisms:
 
-1. **Isolation First (via Git Worktrees)**: Whenever coordinating multiple subagents or debugging independent hypotheses in parallel, always use `superpowers:using-git-worktrees` to avoid filesystem race conditions and workspace pollution.
+1. **Isolation First (via Git Worktrees)**: When coordinating subagents or debugging hypotheses in parallel, always use `superpowers:using-git-worktrees` to avoid filesystem races and workspace pollution.
 2. **Test-Driven by Default (TDD)**: No code modifications should occur without a failing test first (Red-Green-Refactor cycle) to guarantee regression safety.
 3. **Dual-Layer Review Gates**: Never skip task-level spec compliance checks or feature-level branch reviews (`requesting-code-review` / `receiving-code-review`).
 4. **Full Verification Before Completion**: Run the entire project test suite, type-checker, and linter (`verification-before-completion`) before claiming done or merging branches.
@@ -67,6 +66,8 @@ When composing skills, always enforce these five safety mechanisms:
 ---
 
 ## 4. Five Standard Workflow Pipelines
+
+**Entry point:** every pipeline sits under `using-superpowers`, which the `session-start` prompt injects. It is the rule that you check for an applicable skill before any response or action, so pipelines are chosen by that rule, not by memory. Treat the diagrams below as the happy path and use "Failure Loops" (end of this section) when a gate fails.
 
 ### Pipeline 1: End-to-End Feature Development
 **Ideal for:** Building new features, major modules, or core subsystem enhancements.
@@ -83,11 +84,11 @@ flowchart LR
 
 | Step | Skill | Responsibility & Deliverable |
 | :--- | :--- | :--- |
-| **1. Requirements & Design** | `brainstorming` | Clarify intent, constraints, architecture decisions, and edge cases; confirm shared understanding, run the planning-handoff review, and output the Design Spec. |
+| **1. Requirements & Design** | `brainstorming` | Clarify intent, constraints, and edge cases; run the planning-handoff review; output the Design Spec. |
 | **2. Plan Construction** | `writing-plans` | Decompose Spec into bite-sized, testable tasks annotated with Recommended Skills. |
 | **3. Workspace Isolation** | `using-git-worktrees` | Create an isolated Git worktree to protect the main branch and active work. |
-| **4. Task Execution** | `subagent-driven-development` or `executing-plans` | Use fresh subagents when the host supports them; otherwise execute inline. Load `test-driven-development` for implementation tasks and enforce Red ➔ Green ➔ Refactor. |
-| **5. Full Suite Verification** | `verification-before-completion` | Execute the full test suite, linter, and type checks to ensure zero regressions; when there is no test command, re-open the artifact and account for every part of the request. |
+| **4. Task Execution** | `subagent-driven-development` or `executing-plans` | Fresh subagents when the host supports them, otherwise inline. Load `test-driven-development` for implementation tasks (Red ➔ Green ➔ Refactor). |
+| **5. Full Suite Verification** | `verification-before-completion` | Run the full test suite, linter, and type checks; with no test command, re-open the artifact and account for every part of the request. |
 | **6. Adversarial Review** | `requesting-code-review` | Assemble review package and perform comprehensive code & architecture reviews. |
 | **7. Branch Finalization** | `finishing-a-development-branch` | Export deferred findings (PR checklist or committed follow-ups file), then present the available merge/PR/keep choices and perform only the option the user selects. |
 
@@ -183,9 +184,53 @@ flowchart LR
 
 ---
 
+### Scenario Recipes
+
+Recipes are lighter variants built from the same skills; they cover situations the five pipelines do not name. Each keeps the safety principles in section 3. Skills in parentheses are optional.
+
+**Everyday engineering**
+
+| Recipe | Chain | Key rule |
+| :--- | :--- | :--- |
+| **Performance Optimization** | `systematic-debugging` (measure and profile) ➔ `using-git-worktrees` ➔ `test-driven-development` (pin behavior, add a budget check) ➔ `verification-before-completion` ➔ `requesting-code-review` | No change without a baseline number; re-run the same command after and report before/after. Behavior must stay identical. |
+| **Review Feedback Response** | `receiving-code-review` ➔ `test-driven-development` or `systematic-debugging` per item ➔ `verification-before-completion` ➔ `requesting-code-review` on the fix delta | Verify each item against the code first; push back with reasons when a suggestion is wrong; implement one item at a time. |
+| **Dependency or Runtime Upgrade** | `using-git-worktrees` ➔ `verification-before-completion` (green baseline) ➔ upgrade ➔ `systematic-debugging` per break (`dispatching-parallel-agents` when breaks are independent) ➔ `verification-before-completion` ➔ `requesting-code-review` ➔ `finishing-a-development-branch` | Bump one thing at a time. A scenario containing "upgrade" is recommended Pipeline 3; use this recipe when only the dependency moves and behavior should not change. |
+| **Production Hotfix** | `systematic-debugging` ➔ `test-driven-development` (smallest failing repro) ➔ `verification-before-completion` ➔ `requesting-code-review` ➔ `finishing-a-development-branch` | Pipeline 5 plus mandatory review and branch finishing. Ship the minimal change; the deeper fix follows through Pipeline 2. |
+| **Spike / Prototype** | `brainstorming` (the question the spike answers) ➔ `using-git-worktrees` (throwaway) ➔ explore ➔ write down the answer | Skipping TDD for throwaway code needs your human partner's OK. Never merge spike code; start Pipeline 1 from the answer. Discarding happens only when your human partner asks. |
+| **Resume Interrupted Work** | `using-superpowers` ➔ read the plan, spec, and ledger ➔ `using-git-worktrees` (confirm the right workspace) ➔ `executing-plans` or `subagent-driven-development` from the first unfinished task ➔ `verification-before-completion` | The ledger is the memory: re-run the baseline tests before continuing and do not redo ledgered tasks. |
+
+**Beyond backend code**
+
+| Recipe | Chain | Key rule |
+| :--- | :--- | :--- |
+| **Frontend / UI Change** | `brainstorming` (states, accessibility, responsive) ➔ `using-git-worktrees` ➔ `test-driven-development` (logic and component behavior) ➔ `verification-before-completion` ➔ `requesting-code-review` | Verification includes running the app and exercising the changed flow, not only the test suite. |
+| **Data / ML / Analytics** | `brainstorming` (hypothesis, metric, dataset) ➔ `test-driven-development` (transforms on small fixtures) ➔ `verification-before-completion` ➔ `requesting-code-review` | Re-run end to end with fixed seeds and record the numbers; claims about results need the re-run output. |
+| **Infrastructure / Config** | `brainstorming` (blast radius, rollback) ➔ `using-git-worktrees` ➔ `verification-before-completion` (dry-run or plan output) ➔ `requesting-code-review` ➔ `finishing-a-development-branch` | Applying to a real environment is an explicit user decision, like any push or merge. |
+| **Security Fix** | `systematic-debugging` (reproduce) ➔ `test-driven-development` (regression test that fails on the flaw) ➔ `verification-before-completion` ➔ `requesting-code-review` | Follow your disclosure process before writing details into public commit or PR text. |
+| **Docs, Research, Writing** | `brainstorming` (audience, scope) ➔ `writing-plans` (for long pieces) ➔ `verification-before-completion` ➔ `requesting-code-review` | No test command: re-open the artifact and account for every part of the request. |
+| **Skill Authoring** | `writing-skills` ➔ test the skill against realistic scenarios ➔ `requesting-code-review` | Treat a skill like code: no skill without a failing scenario first. |
+
+---
+
+### Failure Loops
+
+Diagrams show the happy path. When a gate fails, go back to the step that can fix it instead of pushing forward.
+
+| Gate that fails | Go back to | Rule |
+| :--- | :--- | :--- |
+| Design review or `builder-check` finds gaps | `brainstorming` | Revise the Design Spec and re-run the check. |
+| `plan-reviewer` rejects the plan | `writing-plans` | Revise the plan and re-review it. |
+| New test passes before any code change | `test-driven-development` | Fix the test; it must fail for the right reason first. |
+| Per-task review finds issues (`subagent-driven-development`) | The same task | Fix round, then a scoped `sdd-re-review`, capped at 5 rounds; at the cap, adjudicate each open finding into the ledger. |
+| Verification fails | The step that made the change | If the cause is unclear, go to `systematic-debugging`; never claim done. |
+| Code review has blocking findings | `receiving-code-review`, then the fix | Re-run verification and re-request review on the fix delta. |
+| Three fixes failed in `systematic-debugging` | `brainstorming` | Question the architecture instead of trying a fourth fix. |
+
+---
+
 ### Meta Skill: Session Forensics
 
-Outside the five pipelines, **`diagnosing-superpowers`** reconstructs what went wrong in a past session from its on-disk transcripts: intake interview, session discovery, parallel analyst reports with cited evidence, then an optional scrubbed bundle or GitHub issue draft. Reach for it when a session ignored the plan, repeated work, or produced a result nobody can explain — and when the finding belongs upstream, it drafts the maintainer report too. The MCP server only serves the skill content; the agent reads the host's transcript files with its own tools, so no transcript ever crosses the server boundary.
+Outside the five pipelines, **`diagnosing-superpowers`** reconstructs what went wrong in a past session from its on-disk transcripts: intake interview, session discovery, parallel analyst reports with cited evidence, then an optional scrubbed bundle or GitHub issue draft. Use it when a session ignored the plan, repeated work, or produced an unexplained result. The MCP server only serves the skill content; the agent reads transcripts with its own tools, so none crosses the server boundary.
 
 ---
 
@@ -245,7 +290,7 @@ In a client that supports MCP prompts:
 3. **Troubleshooting & Bugfixes**: Select `structured-debug` and paste the error logs or failing test names.
 4. **Custom / Architecture Tasks**: Select `skill-composition` to let the AI recommend the best pipeline for your scenario.
 
-Your client may also expose a namespaced slash command. Consult its prompt picker for the exact syntax rather than assuming `/feature-pipeline` is portable.
+Your client may also expose a namespaced slash command; check its prompt picker for the exact syntax.
 
 ### Method B: Natural-Language Fallback
 You may ask the agent to follow a named workflow, but this does not guarantee that the client retrieves the native MCP prompt. For deterministic use, select it from the MCP Prompts menu.
@@ -255,17 +300,11 @@ You may ask the agent to follow a named workflow, but this does not guarantee th
 
 ### 💬 Interactive Step-by-Step Walkthrough Example:
 ```text
-[You]: (Selects the `feature-pipeline` MCP prompt and enters "coupon code checkout system".)
-  ↓
-[AI]: (Loads brainstorming with `read_skill`) "Understood. Does the coupon have an expiry date, and can it stack with site-wide sales?"
-  ↓
-[You]: "It has an expiry date, and it cannot stack."
-  ↓
-[AI]: (After design approval, loads `writing-plans`) "Created implementation plan at docs/superpowers/plans/... Please review."
-  ↓
+[You]: (Selects `feature-pipeline`, enters "coupon code checkout system".)
+[AI]: (Loads brainstorming with `read_skill`) "Does the coupon expire, and can it stack with site-wide sales?"
+[You]: "It expires, and it cannot stack."
+[AI]: (After design approval, loads `writing-plans`) "Plan created at docs/superpowers/plans/... Please review."
 [You]: "Looks good, proceed."
-  ↓
-[AI]: (Creates or verifies a worktree ➔ uses SDD or the inline fallback ➔ implements via TDD ➔ verifies ➔ reviews ➔ presents branch-finishing choices)
-  ↓
-[AI]: "All tasks and full test suite passed (100%). Code review clean. Branch ready for merge!"
+[AI]: (Worktree ➔ SDD or inline fallback ➔ TDD ➔ verify ➔ review ➔ branch-finishing choices)
+[AI]: "All tasks and the full test suite passed. Review clean. Branch ready for merge!"
 ```

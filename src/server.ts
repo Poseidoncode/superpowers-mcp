@@ -4,6 +4,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import {
     ListResourcesRequestSchema,
+    ListResourceTemplatesRequestSchema,
     ReadResourceRequestSchema,
     ListPromptsRequestSchema,
     GetPromptRequestSchema,
@@ -144,10 +145,16 @@ const COMPOSITIONS_GUIDE_PATH = path.join(__dirname, "..", "docs", "skill-compos
 let compositionsGuideCache: string | null = null;
 let compositionsGuideMtimeMs = 0;
 let compositionsGuideSize = 0;
+const COMPOSITIONS_GUIDE_INDEX_URI = `${COMPOSITIONS_GUIDE_URI}/index`;
+let compositionsSectionsFor: string | null = null;
+let compositionsSections: Map<string, { title: string; body: string }> = new Map();
 
 // 回傳給客戶端的文字上限：單一巨大技能檔不該撐爆 list_skills 或 session-start。
 const MAX_LIST_SKILLS_CHARS = 20000;
 const MAX_INLINE_SKILL_CHARS = 20000;
+// The composition guide is a catalogue of pipelines and recipes rather than one skill
+// body, so it gets its own, larger budget instead of squeezing under the skill cap.
+const MAX_COMPOSITIONS_GUIDE_CHARS = 40000;
 // 單一技能描述上限：避免一個巨大描述耗盡整個 list_skills 預算，排擠掉其他技能。
 const MAX_SKILL_ENTRY_CHARS = 500;
 
@@ -166,13 +173,13 @@ function normalizeSkillName(value: string): string {
 }
 
 /** Caps skill body size for tool/resource responses (same budget as session-start). */
-function truncateSkillBodyForClient(body: string): string {
-    if (body.length <= MAX_INLINE_SKILL_CHARS) {
+function truncateSkillBodyForClient(body: string, maxChars: number = MAX_INLINE_SKILL_CHARS): string {
+    if (body.length <= maxChars) {
         return body;
     }
     return (
-        body.slice(0, MAX_INLINE_SKILL_CHARS) +
-        `\n\n...[skill content truncated (${body.length - MAX_INLINE_SKILL_CHARS} more characters not shown)]`
+        body.slice(0, maxChars) +
+        `\n\n...[skill content truncated (${body.length - maxChars} more characters not shown)]`
     );
 }
 
@@ -279,6 +286,109 @@ const server = new Server(
 );
 
 // ---------------------------------------------------------------------------
+// Composition guide sections (read one part instead of the whole guide)
+// ---------------------------------------------------------------------------
+
+function guideSlug(title: string): string {
+    return title
+        .toLowerCase()
+        .replace(/^\d+\.\s*/, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Splits the guide into addressable sections. Every heading ("##" or "###") starts a
+ * section that runs to the next heading, so sections never overlap. Headings inside
+ * fenced code blocks are ignored. Each row of the "Scenario Recipes" tables becomes a
+ * "recipe-<name>" section of its own, because recipes are the bulk of the guide and
+ * are normally needed one at a time.
+ */
+function parseGuideSections(markdown: string): Map<string, { title: string; body: string }> {
+    const sections = new Map<string, { title: string; body: string }>();
+    const used = new Set<string>();
+    const uniqueSlug = (base: string): string => {
+        let slug = base || "section";
+        for (let n = 2; used.has(slug); n++) {
+            slug = `${base}-${n}`;
+        }
+        used.add(slug);
+        return slug;
+    };
+
+    let current: { slug: string; title: string; lines: string[] } | null = null;
+    let inFence = false;
+    const flush = (): void => {
+        if (!current) {
+            return;
+        }
+        const body = current.lines.join("\n").replace(/(\n\s*(---)?\s*)+$/, "").trim();
+        sections.set(current.slug, { title: current.title, body });
+        current = null;
+    };
+
+    for (const line of markdown.split("\n")) {
+        if (/^\s*```/.test(line)) {
+            inFence = !inFence;
+        }
+        const heading = !inFence ? /^(#{2,3})\s+(.+?)\s*$/.exec(line) : null;
+        if (heading) {
+            flush();
+            const title = heading[2];
+            current = { slug: uniqueSlug(guideSlug(title)), title, lines: [line] };
+        } else if (current) {
+            current.lines.push(line);
+        }
+    }
+    flush();
+
+    const recipes = sections.get("scenario-recipes");
+    if (recipes) {
+        let tableHeader: string[] = [];
+        for (const line of recipes.body.split("\n")) {
+            if (/^\|\s*Recipe\s*\|/.test(line)) {
+                tableHeader = [line];
+            } else if (/^\|\s*:?-{3,}/.test(line) && tableHeader.length === 1) {
+                tableHeader.push(line);
+            } else {
+                const row = /^\|\s*\*\*(.+?)\*\*\s*\|/.exec(line);
+                if (row && tableHeader.length === 2) {
+                    const slug = uniqueSlug(`recipe-${guideSlug(row[1])}`);
+                    sections.set(slug, { title: `Recipe: ${row[1]}`, body: [...tableHeader, line].join("\n") });
+                }
+            }
+        }
+    }
+    return sections;
+}
+
+async function loadCompositionsGuide(): Promise<string> {
+    const guideStat = await fs.promises.stat(COMPOSITIONS_GUIDE_PATH);
+    if (compositionsGuideCache === null || guideStat.mtimeMs !== compositionsGuideMtimeMs || guideStat.size !== compositionsGuideSize) {
+        compositionsGuideCache = await fs.promises.readFile(COMPOSITIONS_GUIDE_PATH, "utf8");
+        // Re-stat after the read and cache THAT stat: it is the stat the
+        // cached content actually matches, closing the stat->read race.
+        const postReadStat = await fs.promises.stat(COMPOSITIONS_GUIDE_PATH);
+        compositionsGuideMtimeMs = postReadStat.mtimeMs;
+        compositionsGuideSize = postReadStat.size;
+    }
+    return compositionsGuideCache ?? "";
+}
+
+async function loadCompositionsSections(): Promise<Map<string, { title: string; body: string }>> {
+    const markdown = await loadCompositionsGuide();
+    if (compositionsSectionsFor !== markdown) {
+        compositionsSections = parseGuideSections(markdown);
+        compositionsSectionsFor = markdown;
+    }
+    return compositionsSections;
+}
+
+function guideSectionUri(slug: string): string {
+    return `${COMPOSITIONS_GUIDE_URI}/${slug}`;
+}
+
+// ---------------------------------------------------------------------------
 // Resources
 // ---------------------------------------------------------------------------
 
@@ -302,6 +412,17 @@ server.setRequestHandler(ListResourcesRequestSchema, async () => {
     };
 });
 
+server.setRequestHandler(ListResourceTemplatesRequestSchema, async () => ({
+    resourceTemplates: [
+        {
+            uriTemplate: `${COMPOSITIONS_GUIDE_URI}/{section}`,
+            name: "Skill Compositions Guide Section",
+            description: `One section of the composition guide (a pipeline, a recipe, the failure loops, ...). Read ${COMPOSITIONS_GUIDE_INDEX_URI} first for the available section names and sizes.`,
+            mimeType: "text/markdown",
+        },
+    ],
+}));
+
 server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
     const rawUri = (request.params as { uri?: unknown }).uri;
     if (typeof rawUri !== "string") {
@@ -309,22 +430,45 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
     }
     const uri = rawUri;
 
-    if (uri === COMPOSITIONS_GUIDE_URI) {
+    if (uri === COMPOSITIONS_GUIDE_URI || uri.startsWith(`${COMPOSITIONS_GUIDE_URI}/`)) {
         try {
-            const guideStat = await fs.promises.stat(COMPOSITIONS_GUIDE_PATH);
-            if (compositionsGuideCache === null || guideStat.mtimeMs !== compositionsGuideMtimeMs || guideStat.size !== compositionsGuideSize) {
-                compositionsGuideCache = await fs.promises.readFile(COMPOSITIONS_GUIDE_PATH, "utf8");
-                // Re-stat after the read and cache THAT stat: it is the stat the
-                // cached content actually matches, closing the stat->read race.
-                const postReadStat = await fs.promises.stat(COMPOSITIONS_GUIDE_PATH);
-                compositionsGuideMtimeMs = postReadStat.mtimeMs;
-                compositionsGuideSize = postReadStat.size;
+            if (uri === COMPOSITIONS_GUIDE_URI) {
+                const text = truncateSkillBodyForClient(await loadCompositionsGuide(), MAX_COMPOSITIONS_GUIDE_CHARS);
+                return {
+                    contents: [{ uri, mimeType: "text/markdown", text }],
+                };
             }
-            const text = truncateSkillBodyForClient(compositionsGuideCache ?? "");
+
+            const sections = await loadCompositionsSections();
+            const name = uri.slice(COMPOSITIONS_GUIDE_URI.length + 1);
+            if (name === "index") {
+                const rows = [...sections.entries()].map(
+                    ([slug, section]) => `- \`${slug}\` (${section.body.length} chars) — ${section.title}`
+                );
+                const text =
+                    `# Skill Compositions Guide — sections\n\n` +
+                    `Read only the part you need: \`${COMPOSITIONS_GUIDE_URI}/<section>\`. ` +
+                    `The whole guide is \`${COMPOSITIONS_GUIDE_URI}\` (${(await loadCompositionsGuide()).length} chars).\n\n` +
+                    rows.join("\n");
+                return { contents: [{ uri, mimeType: "text/markdown", text }] };
+            }
+
+            // Looked up in a Map built from the guide's own headings; the requested
+            // name is never used to build a path.
+            const section = sections.get(name);
+            if (!section) {
+                throw new McpError(
+                    ErrorCode.InvalidParams,
+                    `Unknown guide section "${clipForEcho(name)}". Read ${COMPOSITIONS_GUIDE_INDEX_URI} for the available sections.`
+                );
+            }
             return {
-                contents: [{ uri, mimeType: "text/markdown", text }],
+                contents: [{ uri, mimeType: "text/markdown", text: truncateSkillBodyForClient(section.body, MAX_COMPOSITIONS_GUIDE_CHARS) }],
             };
         } catch (guideErr: unknown) {
+            if (guideErr instanceof McpError) {
+                throw guideErr;
+            }
             const detail = guideErr instanceof Error ? guideErr.message : String(guideErr);
             process.stderr.write(`[superpowers-mcp] Failed to read compositions guide: ${detail}\n`);
             throw new McpError(
@@ -1171,16 +1315,35 @@ ${skillContent}
             // a prefix, since "rebuild" is a real request that anchoring alone drops.
             // Quick Fix is only recommended on an explicit "small/quick" signal; a bare
             // "fix a bug" still goes to the fuller debugging pipeline (Pipeline 2).
-            if (/\b(?:quick|small|minor|trivial|simple|one-line)[- ]?(?:fix|bug)\b|\bquick[- ]?fix\b/.test(lower)) {
-                scenarioFocus = "\n> **Recommended Pipeline Focus:** Pipeline 5 (Quick Fix)\n";
+            // Recipes are lighter variants of the pipelines. Their focus line says "Recipe"
+            // (not "Pipeline N") so anything parsing the pipeline number is unaffected.
+            const recipe =
+                /\bhot[- ]?fix\w*\b/.test(lower) ? "Production Hotfix"
+                : /\b(?:performance|perf|optimi[sz]\w*|latency|slow(?:er|ness)?|speed[- ]?up)\b/.test(lower) ? "Performance Optimization"
+                : /\b(?:review (?:feedback|comments?)|pr (?:feedback|comments?)|address(?:ing)? (?:the )?review)\b/.test(lower) ? "Review Feedback Response"
+                : /\b(?:spike|prototype|proof[- ]of[- ]concept|poc)\b/.test(lower) ? "Spike / Prototype"
+                : /\b(?:resume|resuming|continue|pick up|handoff|hand-off)\b/.test(lower) ? "Resume Interrupted Work"
+                : "";
+            const focusSection = (slug: string): string => `> Read just this part: \`${guideSectionUri(slug)}\`\n`;
+            if (recipe) {
+                const recipeSlug: Record<string, string> = {
+                    "Production Hotfix": "recipe-production-hotfix",
+                    "Performance Optimization": "recipe-performance-optimization",
+                    "Review Feedback Response": "recipe-review-feedback-response",
+                    "Spike / Prototype": "recipe-spike-prototype",
+                    "Resume Interrupted Work": "recipe-resume-interrupted-work",
+                };
+                scenarioFocus = `\n> **Recommended Recipe Focus:** ${recipe}\n${focusSection(recipeSlug[recipe])}`;
+            } else if (/\b(?:quick|small|minor|trivial|simple|one-line)[- ]?(?:fix|bug)\b|\bquick[- ]?fix\b/.test(lower)) {
+                scenarioFocus = `\n> **Recommended Pipeline Focus:** Pipeline 5 (Quick Fix)\n${focusSection("pipeline-5-quick-fix")}`;
             } else if (/\b(debug\w*|troubleshoot\w*|bug|fix(?:ing|ed)?)\b/.test(lower)) {
-                scenarioFocus = "\n> **Recommended Pipeline Focus:** Pipeline 2 (Structured Debugging & Troubleshooting)\n";
+                scenarioFocus = `\n> **Recommended Pipeline Focus:** Pipeline 2 (Structured Debugging & Troubleshooting)\n${focusSection("pipeline-2-structured-troubleshooting-multi-failure-debugging")}`;
             } else if (/\b(refactor\w*|migrat\w*|upgrad\w*)/.test(lower)) {
-                scenarioFocus = "\n> **Recommended Pipeline Focus:** Pipeline 3 (Large Refactoring & System Migration)\n";
+                scenarioFocus = `\n> **Recommended Pipeline Focus:** Pipeline 3 (Large Refactoring & System Migration)\n${focusSection("pipeline-3-large-refactoring-system-migration")}`;
             } else if (/\b(legacy|safety)\b/.test(lower)) {
-                scenarioFocus = "\n> **Recommended Pipeline Focus:** Pipeline 4 (Legacy Codebase Safety Net)\n";
+                scenarioFocus = `\n> **Recommended Pipeline Focus:** Pipeline 4 (Legacy Codebase Safety Net)\n${focusSection("pipeline-4-legacy-codebase-safety-net")}`;
             } else if (/\b(feature|new)\b|\b\w*build\w*\b/.test(lower)) {
-                scenarioFocus = "\n> **Recommended Pipeline Focus:** Pipeline 1 (New Feature Development)\n";
+                scenarioFocus = `\n> **Recommended Pipeline Focus:** Pipeline 1 (New Feature Development)\n${focusSection("pipeline-1-end-to-end-feature-development")}`;
             }
         }
 
@@ -1190,7 +1353,7 @@ You are selecting or executing a multi-skill workflow pipeline.
 ${scenario}${scenarioFocus}
 ## Available Workflow Pipelines
 
-The canonical published guide is available as the MCP resource \`${COMPOSITIONS_GUIDE_URI}\`.
+The canonical published guide is available as the MCP resource \`${COMPOSITIONS_GUIDE_URI}\`. To save context, read one part instead: \`${COMPOSITIONS_GUIDE_INDEX_URI}\` lists the sections, and \`${COMPOSITIONS_GUIDE_URI}/<section>\` returns just that pipeline, recipe, or table.
 
 1. **New Feature Development:**
    \`brainstorming\` ➔ \`writing-plans\` ➔ \`using-git-worktrees\` ➔ \`subagent-driven-development\` (TDD) ➔ \`verification-before-completion\` ➔ \`requesting-code-review\` ➔ \`finishing-a-development-branch\`
@@ -1207,7 +1370,9 @@ The canonical published guide is available as the MCP resource \`${COMPOSITIONS_
 5. **Quick Fix (single reproducible bug in a known area):**
    \`systematic-debugging\` ➔ \`test-driven-development\` ➔ \`verification-before-completion\` (loop back to debugging on regression; escalate to Pipeline 2 if the root cause stays unknown or three fixes fail)
 
-Pick the lightest pipeline that covers the risk; the full size-based decision table is in the guide resource.
+Scenario recipes (lighter variants; details in the guide resource): Performance Optimization, Review Feedback Response, Dependency or Runtime Upgrade, Production Hotfix, Spike / Prototype, Resume Interrupted Work, plus recipes for frontend/UI, data/ML, infra/config, security fixes, docs/research, and skill authoring.
+
+Pick the lightest pipeline or recipe that covers the risk; the full size-based decision table is in the guide resource.
 
 Use \`read_skill(skill_name)\` to inspect any skill before starting.`;
 

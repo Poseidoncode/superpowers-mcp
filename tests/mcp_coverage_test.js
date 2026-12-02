@@ -190,7 +190,64 @@ async function main() {
     }
     check("3a (composition guide resource is readable)", () => {
         assert.ok(guideText.includes("Five Standard Workflow Pipelines"), "guide resource returned the wrong content");
+        assert.ok(guideText.includes("Scenario Recipes") && !guideText.includes("skill content truncated"), "guide resource must be served whole, including the recipes");
         assert.ok(guideText.includes("feature-pipeline"), "guide resource does not document feature-pipeline");
+    });
+
+    // Section reads: a client can fetch one pipeline/recipe instead of the whole guide.
+    const sectionText = async (name) => {
+        const read = await request("resources/read", { uri: `${COMPOSITIONS_GUIDE_URI}/${name}` });
+        return (read.contents || []).map((entry) => entry.text || "").join("");
+    };
+    let sectionIndexText = "";
+    let sectionTemplates = [];
+    let sectionErrors = [];
+    try {
+        sectionIndexText = await sectionText("index");
+        sectionTemplates = (await request("resources/templates/list", {})).resourceTemplates || [];
+    } catch (err) {
+        failures.push(`3d (guide section index is readable): ${err.message}`);
+    }
+    const sectionSlugs = [...sectionIndexText.matchAll(/^- `([a-z0-9-]+)` \(\d+ chars\)/gm)].map((m) => m[1]);
+    check("3d (guide sections are discoverable and not in resources/list)", () => {
+        assert.deepStrictEqual(
+            sectionTemplates.map((t) => t.uriTemplate),
+            [`${COMPOSITIONS_GUIDE_URI}/{section}`],
+            "resources/templates/list must advertise the guide section template"
+        );
+        for (const slug of ["pipeline-5-quick-fix", "failure-loops", "scenario-recipes", "recipe-production-hotfix", "recipe-skill-authoring"]) {
+            assert.ok(sectionSlugs.includes(slug), `section index is missing ${slug}`);
+        }
+        assert.strictEqual(new Set(sectionSlugs).size, sectionSlugs.length, "section slugs must be unique");
+        assert.ok(!resourceUris.some((uri) => uri.includes("/index")), "sections must not bloat resources/list");
+    });
+
+    const hotfix = await sectionText("recipe-production-hotfix").catch((err) => `ERROR ${err.message}`);
+    const quickFix = await sectionText("pipeline-5-quick-fix").catch((err) => `ERROR ${err.message}`);
+    check("3e (a section is served alone, much smaller than the guide)", () => {
+        assert.ok(hotfix.includes("Production Hotfix") && !hotfix.includes("Spike / Prototype"), `unexpected hotfix section: ${hotfix.slice(0, 80)}`);
+        assert.ok(quickFix.includes("Quick Fix") && !quickFix.includes("Pipeline 1: End-to-End"), "Pipeline 5 section must not spill into neighbors");
+        assert.ok(hotfix.length < 1500 && quickFix.length < 3000, "sections must be small");
+        assert.ok(guideText.length > 10 * hotfix.length, "a recipe section should be a small fraction of the guide");
+    });
+
+    try {
+        await request("resources/read", { uri: `${COMPOSITIONS_GUIDE_URI}/no-such-section` });
+    } catch (err) {
+        sectionErrors.push(err.message);
+    }
+    try {
+        await request("resources/read", { uri: `${COMPOSITIONS_GUIDE_URI}/../../etc/passwd` });
+    } catch (err) {
+        sectionErrors.push(err.message);
+    }
+    check("3f (unknown guide sections are rejected without leaking paths)", () => {
+        assert.strictEqual(sectionErrors.length, 2, "both unknown sections must be rejected");
+        for (const message of sectionErrors) {
+            assert.match(message, /Unknown guide section/);
+            assert.match(message, /skill-compositions\/index/, "error should point at the index");
+            assert.doesNotMatch(message, /\.md\b|\/Users\/|[A-Z]:\\/);
+        }
     });
 
     const guideBackup = `${COMPOSITIONS_DOC}.coverage-bak`;
@@ -382,6 +439,29 @@ async function main() {
         assert.strictEqual(pipelineFor("quick fix for a typo bug"), "5", '"quick fix" -> Pipeline 5');
         assert.strictEqual(pipelineFor("small bug in the parser"), "5", '"small bug" -> Pipeline 5');
         assert.strictEqual(pipelineFor("fix flaky tests"), "2", 'a plain fix without a small/quick signal stays on Pipeline 2');
+        const recipeFor = (scenario) => {
+            const text = getPrompt("skill-composition", { scenario });
+            const m = text.match(/Recommended Recipe Focus:\*\* ([^\n]+)/);
+            return m ? m[1] : "none";
+        };
+        assert.strictEqual(recipeFor("hotfix for the checkout crash"), "Production Hotfix");
+        assert.strictEqual(recipeFor("optimize the slow search endpoint"), "Performance Optimization");
+        assert.strictEqual(recipeFor("address review feedback on the PR"), "Review Feedback Response");
+        assert.strictEqual(recipeFor("spike a websocket prototype"), "Spike / Prototype");
+        assert.strictEqual(recipeFor("resume the interrupted migration"), "Resume Interrupted Work");
+        assert.strictEqual(recipeFor("build a dashboard"), "none", "a plain build request must not select a recipe");
+        assert.strictEqual(pipelineFor("hotfix for the checkout crash"), "none", "recipe focus must not masquerade as a pipeline number");
+        // Every focus line must point at a guide section that actually exists.
+        const scenariosWithFocus = [
+            "hotfix for the checkout crash", "optimize the slow search endpoint", "address review feedback on the PR",
+            "spike a websocket prototype", "resume the interrupted migration", "quick fix for a typo bug", "fix a bug",
+            "refactor the parser", "legacy code safety", "new feature",
+        ];
+        for (const scenario of scenariosWithFocus) {
+            const hint = getPrompt("skill-composition", { scenario }).match(/Read just this part: `guide:\/\/superpowers\/skill-compositions\/([a-z0-9-]+)`/);
+            assert.ok(hint, `no section hint for scenario "${scenario}"`);
+            assert.ok(sectionSlugs.includes(hint[1]), `hinted section "${hint[1]}" does not exist in the guide index`);
+        }
         assert.strictEqual(pipelineFor("refactor the parser"), "3", '"refactor" -> Pipeline 3');
         assert.strictEqual(pipelineFor("upgrade deps"), "3", '"upgrade" -> Pipeline 3');
         assert.strictEqual(pipelineFor("legacy code safety"), "4", '"legacy" -> Pipeline 4');
