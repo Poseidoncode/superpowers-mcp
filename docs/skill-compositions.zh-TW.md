@@ -206,6 +206,7 @@ flowchart LR
 | **前端 / UI 變更 (Frontend / UI Change)** | `brainstorming`（狀態、無障礙、響應式）➔ `using-git-worktrees` ➔ `test-driven-development`（邏輯與元件行為）➔ `verification-before-completion` ➔ `requesting-code-review` | 驗證包含實際執行應用程式並操作被改動的流程，而不只是跑測試套件。 |
 | **資料 / ML / 分析 (Data / ML / Analytics)** | `brainstorming`（假說、指標、資料集）➔ `test-driven-development`（在小型 fixture 上驗證轉換）➔ `verification-before-completion` ➔ `requesting-code-review` | 以固定的 seed 端到端重跑並記錄數字；關於結果的主張必須有重跑的輸出為憑。 |
 | **基礎設施 / 設定 (Infrastructure / Config)** | `brainstorming`（影響範圍、回復方式）➔ `using-git-worktrees` ➔ `verification-before-completion`（dry-run 或 plan 輸出）➔ `requesting-code-review` ➔ `finishing-a-development-branch` | 套用到真實環境，和任何 push 或 merge 一樣，屬於使用者的明確決策。 |
+| **資安審查 (Security Review)** | `security-review` （盤點、掃描、驗證、檢查範圍聲明） ➔ `systematic-debugging` + `test-driven-development` (每項已確認的發現) ➔ `verification-before-completion` | 屬於程式碼審查，不是滲透測試：結尾必須交代哪些有查、哪些沒查，絕不說「安全」。外洩的機密先輪替。 |
 | **資安修補 (Security Fix)** | `systematic-debugging`（重現）➔ `test-driven-development`（在缺陷上會失敗的迴歸測試）➔ `verification-before-completion` ➔ `requesting-code-review` | 把細節寫進公開的 commit 或 PR 文字之前，先遵循你的揭露流程。 |
 | **文件、研究、寫作 (Docs, Research, Writing)** | `brainstorming`（讀者、範圍）➔ `writing-plans`（較長的內容）➔ `verification-before-completion` ➔ `requesting-code-review` | 沒有測試指令：重新開啟成品，逐項核對需求。 |
 | **技能撰寫 (Skill Authoring)** | `writing-skills` ➔ 以貼近實際的情境測試該技能 ➔ `requesting-code-review` | 把技能當程式碼對待：沒有先失敗的情境，就不寫技能。 |

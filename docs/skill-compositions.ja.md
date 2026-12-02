@@ -206,6 +206,7 @@ flowchart LR
 | **フロントエンド / UI の変更 (Frontend / UI Change)** | `brainstorming`（状態、アクセシビリティ、レスポンシブ）➔ `using-git-worktrees` ➔ `test-driven-development`（ロジックとコンポーネントの挙動）➔ `verification-before-completion` ➔ `requesting-code-review` | 検証にはテストスイートだけでなく、アプリを実行して変更したフローを操作することを含める。 |
 | **データ / ML / 分析 (Data / ML / Analytics)** | `brainstorming`（仮説、指標、データセット）➔ `test-driven-development`（小さなフィクスチャ上の変換）➔ `verification-before-completion` ➔ `requesting-code-review` | 固定のシードでエンドツーエンドに再実行し、数値を記録する。結果についての主張には再実行の出力が必要。 |
 | **インフラ / 設定 (Infrastructure / Config)** | `brainstorming`（影響範囲、ロールバック）➔ `using-git-worktrees` ➔ `verification-before-completion`（dry-run または plan の出力）➔ `requesting-code-review` ➔ `finishing-a-development-branch` | 実環境への適用は、push やマージと同じくユーザーの明示的な判断。 |
+| **セキュリティレビュー (Security Review)** | `security-review` （入口の洗い出し、スキャン、検証、確認範囲の明示） ➔ `systematic-debugging` + `test-driven-development` (確認済みの指摘ごとに) ➔ `verification-before-completion` | コードレビューであり、ペネトレーションテストではない。確認した範囲としていない範囲で締め、「安全」とは言わない。漏洩したシークレットは最初にローテーションする。 |
 | **セキュリティ修正 (Security Fix)** | `systematic-debugging`（再現）➔ `test-driven-development`（欠陥で失敗するリグレッションテスト）➔ `verification-before-completion` ➔ `requesting-code-review` | 公開のコミットや PR の文面に詳細を書く前に、自分たちの開示プロセスに従う。 |
 | **ドキュメント、調査、執筆 (Docs, Research, Writing)** | `brainstorming`（読者、範囲）➔ `writing-plans`（長いもの）➔ `verification-before-completion` ➔ `requesting-code-review` | テストコマンドがない：成果物を開き直し、依頼のすべての部分を確認する。 |
 | **スキル作成 (Skill Authoring)** | `writing-skills` ➔ 現実的なシナリオでスキルをテスト ➔ `requesting-code-review` | スキルもコードと同様に扱う：先に失敗するシナリオがなければスキルを書かない。 |

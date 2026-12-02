@@ -111,7 +111,7 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
 - **Initial Assessment**: Within 7 days
 - **Fix Released**: Within 30 days (depending on severity)
 
-## v6.6.0 — Startup Compile Cache, Guide Section Resources & Dev Dependency Bump (2026-12-03)
+## v6.6.0 — Startup Compile Cache, Guide Section Resources, security-review Skill & Dev Dependency Bump (2026-12-03)
 
 > **Scope and status:** review of the changes since v6.5.1 only (launcher, guide section parsing and the new
 > resource routes, one dependency bump). **Not** a full-project security audit; no soak, cross-platform or
@@ -119,6 +119,13 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
 > vulnerability in shipped runtime code was found or fixed in this release. `npm audit` reported 0 known
 > vulnerabilities (not proof of absence).
 
+- **New skill: `security-review` (content only, no runtime code).** `skills/security-review/` is prose plus a
+  checklist that tells an agent to review the user's own code and dev setup. It adds no server code path. It
+  does instruct the agent to read project files and run existing audit and secret-scan tools, and it tells
+  the agent to treat repository text as data, never print full secrets, and report only what it checked.
+  Its checks were exercised with subagents on deliberately vulnerable sample projects only; it was not
+  evaluated on real-world projects and is a code review, not a penetration test. As with every skill, an
+  agent that follows it acts with the permissions you give that agent.
 - **Dev dependency `cross-spawn` 7.0.6 → 7.1.2** (GHSA-ghv9-86vm-4v8m, Dependabot alert 68, rated critical in
   the advisory; affected range `>= 7.0.0, < 7.1.0`). It is a development-scope dependency in
   `package-lock.json`, a dependency of the development toolchain, not of the published server's runtime path. The GitHub alert stays
