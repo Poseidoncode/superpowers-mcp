@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [6.6.0] - 2026-12-03
 
 Skill-composition guide expansion (Quick Fix pipeline, scenario recipes, failure loops, per-section guide
-reads), a faster startup path, a brainstorming visual-server watcher fix, and a dev-dependency security
-bump, and a new `security-review` skill. Existing `SKILL.md` content is unchanged.
+reads), a new `security-review` skill, a faster startup path, a brainstorming visual-server watcher fix,
+and a dev-dependency security bump. Existing `SKILL.md` content is unchanged.
 
 ### Added
 
