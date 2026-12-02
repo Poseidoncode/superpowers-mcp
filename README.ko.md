@@ -23,7 +23,7 @@
 | :--- | :--- | :--- |
 | **Tools** | `list_skills`, `read_skill` | 전체 스킬 지침과 체크리스트를 온디맨드로 탐색, 검색 및 로드합니다. |
 | **Prompts** | 9개의 네이티브 Prompts | `session-start`, `feature-pipeline`, `structured-debug`, `skill-composition`, `sdd-implementer`, `sdd-task-reviewer`, `sdd-re-review`, `builder-check`, `plan-reviewer` |
-| **Resources** | 15개 Skill URI + 1개 가이드 | `skill://superpowers/<skill-name>` 및 `guide://superpowers/skill-compositions` |
+| **Resources** | 16개 Skill URI + 1개 가이드 | `skill://superpowers/<skill-name>` 및 `guide://superpowers/skill-compositions` |
 
 ### AI 에이전트와 대화하기 (기본 사용법)
 
@@ -161,7 +161,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 📋 지원되는 스킬 총람 (15대 핵심 스킬 및 추천 시나리오)
 
-상황에 맞는 스킬을 신속하게 선택할 수 있도록, 15개의 스킬을 소프트웨어 개발 라이프사이클(SDLC)에 맞추어 분류하고 주요 역할과 커뮤니티 권장 시나리오를 하나로 통합했습니다:
+상황에 맞는 스킬을 신속하게 선택할 수 있도록, 16개의 스킬을 소프트웨어 개발 라이프사이클(SDLC)에 맞추어 분류하고 주요 역할과 커뮤니티 권장 시나리오를 하나로 통합했습니다:
 
 | # | 개발 단계 (Phase) | 스킬 이름 (Skill Name) | 역할 및 핵심 가치 (Purpose & Core Value) | 추천 사용 시나리오 (Recommended Scenario) |
 | :-: | :--- | :--- | :--- | :--- |
@@ -180,13 +180,15 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 | 13 | **🤖 고급 에이전트 제어** | **`using-superpowers`** | **기본 규율 및 스킬 로드**：작업 전 적절한 스킬을 탐색하고 적용하도록 안내하는 Superpowers 기본 규율. | 세션 시작 시 자동으로 로드되어 AI의 행동 규범을 설정. |
 | 14 | **🤖 고급 에이전트 제어** | **`writing-skills`** | **스킬 작성 및 관리**：새로운 Superpowers 스킬을 생성, 테스트 및 패키징하는 표준 가이드. | 팀 전용 새 스킬을 작성하거나 기존 스킬을 확장할 때. |
 | 15 | **🤖 고급 에이전트 제어** | **`diagnosing-superpowers`** | **세션 포렌식 및 버그 리포트**：디스크의 트랜스크립트에서 문제 경위를 증거와 함께 재구성하고, 스크럽된 번들과 GitHub 이슈 초안을 작성. | 세션이 어긋난 원인을 증거로 규명하거나 Superpowers 메인테이너에게 버그를 보고할 때. |
+| 16 | **🛡️ 품질 및 리뷰** | **`security-review`** | **보안 리뷰**: 진입점을 파악하고 의존성 및 시크릿 스캔(git 기록 포함)을 실행하며 각 발견을 검증한 뒤 점검 범위 명시로 마무리. 코드 리뷰이며 모의 침투 테스트가 아님. | 인증, 사용자 입력, 시크릿을 다루는 코드를 배포하기 전이나 앱·API·프런트엔드의 보안 문제 점검을 요청받았을 때. |
 
 ## 🆕 최근 업데이트
 
 ### v6.6.0 (최신)
 
+- **신규 스킬 `security-review`**(총 16개 스킬): 직접 만든 앱, API, 프런트엔드, 개발 환경의 보안 문제를 점검합니다. 진입점 파악, 사용 가능한 의존성·시크릿·git 기록 스캔, 각 발견을 '확인됨' 또는 '의심'으로 구분하고, 점검한 범위와 하지 않은 범위를 밝힙니다. '안전하다'고 말하지 않으며 모의 침투 테스트가 아닌 코드 리뷰입니다. Security Review 시나리오 레시피도 추가.
 - **Quick Fix 파이프라인과 시나리오 레시피 추가**: `docs/skill-compositions.md`에 Pipeline 5(Quick Fix), 작업 규모별 선택표, 실패 시 되돌아가는 루프, 12개 시나리오 레시피(hotfix, 성능, 리뷰 반영, 스파이크, 작업 재개, 업그레이드, 프런트엔드, 데이터, 인프라, 보안 수정, 문서/조사, 스킬 작성)가 추가되었습니다. `skill-composition` 프롬프트가 자동으로 안내합니다.
-- **가이드 일부만 읽기**: `guide://superpowers/skill-compositions/index`가 31개 섹션을 나열하고, `guide://superpowers/skill-compositions/<section>`은 약 24 KB 전체 가이드 대신 하나의 파이프라인이나 레시피만 반환합니다.
+- **가이드 일부만 읽기**: `guide://superpowers/skill-compositions/index`가 32개 섹션을 나열하고, `guide://superpowers/skill-compositions/<section>`은 약 24 KB 전체 가이드 대신 하나의 파이프라인이나 레시피만 반환합니다.
 - **더 빠른 시작**: 작은 launcher가 Node 컴파일 캐시를 켜고, setup runner는 `--setup`일 때만 로드됩니다. 측정한 환경에서 시작 시간은 약 58.7 ms → 52.1 ms, RSS는 약 68 MB → 64 MB였습니다.
 - **Brainstorming 비주얼 서버**: 콘텐츠 디렉터리가 다시 만들어진 뒤에도 콘텐츠 감시기가 안정적으로 다시 연결됩니다.
 - **보안**: 개발 의존성 `cross-spawn`을 7.0.6 → 7.1.2로 올렸습니다(GHSA-ghv9-86vm-4v8m). 새 컴파일 캐시는 OS 임시 디렉터리에 저장됩니다. 절충점과 끄는 방법은 [SECURITY.md](SECURITY.md)를 참고하세요.

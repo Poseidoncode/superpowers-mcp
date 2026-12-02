@@ -23,7 +23,7 @@
 | :--- | :--- | :--- |
 | **Tools (工具)** | `list_skills`, `read_skill` | 依需求隨時探索、搜尋並載入技能完整內容與操作規範。 |
 | **Prompts (提示詞)** | 9 個原生 Prompts | `session-start`, `feature-pipeline`, `structured-debug`, `skill-composition`, `sdd-implementer`, `sdd-task-reviewer`, `sdd-re-review`, `builder-check`, `plan-reviewer` |
-| **Resources (資源)** | 15 項技能 URI + 1 項指南 | `skill://superpowers/<skill-name>`，以及 `guide://superpowers/skill-compositions` |
+| **Resources (資源)** | 16 項技能 URI + 1 項指南 | `skill://superpowers/<skill-name>`，以及 `guide://superpowers/skill-compositions` |
 
 ### 與 AI Agent 對話（基礎操作）
 
@@ -159,9 +159,9 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ---
 
-## 📋 支援技能總覽 (15 項核心技能與適用情境)
+## 📋 支援技能總覽 (16 項核心技能與適用情境)
 
-為了讓您能快速選用合適的技能，我們將 15 個技能依照軟體開發生命週期 (SDLC) 進行分類，並整合其核心用途與社群推薦使用情境：
+為了讓您能快速選用合適的技能，我們將 16 個技能依照軟體開發生命週期 (SDLC) 進行分類，並整合其核心用途與社群推薦使用情境：
 
 | # | 開發階段 (Phase) | 技能名稱 (Skill Name) | 它是幹嘛用的？ (Purpose & Core Value) | 推薦使用情境 (Recommended Scenario) |
 | :-: | :--- | :--- | :--- | :--- |
@@ -180,13 +180,15 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 | 13 | **🤖 進階調度** | **`using-superpowers`** | **Superpowers 基礎紀律**：MCP 入口技能，引導 Agent 在任何任務前主動搜尋並載入對應技能規範。 | 開啟對話時自動載入，規範 AI 的行為準則。 |
 | 14 | **🤖 進階調度** | **`writing-skills`** | **技能撰寫與維護**：規範如何為團隊建立、測試與封裝新的 Superpowers 技能。 | 需要擴充專屬新技能或更新既有技能時。 |
 | 15 | **🤖 進階調度** | **`diagnosing-superpowers`** | **會話鑑識與錯誤回報**：依據磁碟上的對話紀錄重建出錯原因並附引證；可產出脫敏 bundle 與 GitHub issue 草稿。 | 會話走偏需要證據釐清原因，或要向 Superpowers 維護者回報問題時。 |
+| 16 | **🛡️ 品質與驗證** | **`security-review`** | **資安審查**：盤點入口點，執行依賴與機密掃描（含 git 歷史），逐項驗證發現，並以檢查範圍聲明收尾。屬於程式碼審查，不等同滲透測試。 | 出貨前處理認證、使用者輸入或機密的程式碼；或被要求檢查應用、API、前端是否有資安問題時。 |
 
 ## 🆕 最近更新
 
 ### v6.6.0（最新版）
 
+- **新技能 `security-review`**（共 16 個技能）：檢查自己的應用、API、前端或開發環境是否有資安問題。盤點入口點、執行現有的依賴、機密與 git 歷史掃描，把每項發現標為已確認或疑似，並說明哪些有檢查、哪些沒有。它不會說「安全」，屬於程式碼審查而非滲透測試。並新增 Security Review 情境配方。
 - **新增 Quick Fix 流程與情境配方**：`docs/skill-compositions.md` 新增 Pipeline 5（Quick Fix）、依任務規模選流程的對照表、失敗回圈，以及 12 個情境配方（hotfix、效能、審查回饋、spike、接續工作、升級、前端、資料、基礎設施、資安修補、文件/研究、技能撰寫）。`skill-composition` prompt 會自動導向它們。
-- **只讀指南的一部分**：`guide://superpowers/skill-compositions/index` 列出 31 個段落，`guide://superpowers/skill-compositions/<section>` 只回傳單一流程或配方，不必讀完約 24 KB 的整份指南。
+- **只讀指南的一部分**：`guide://superpowers/skill-compositions/index` 列出 32 個段落，`guide://superpowers/skill-compositions/<section>` 只回傳單一流程或配方，不必讀完約 24 KB 的整份指南。
 - **啟動更快**：新增小型 launcher 啟用 Node 編譯快取，setup runner 只在 `--setup` 時才載入；在測量的機器上，啟動時間約 58.7 ms → 52.1 ms，RSS 約 68 MB → 64 MB。
 - **Brainstorming 視覺伺服器**：內容目錄被重建後，內容監看器現在能可靠地重新掛上。
 - **安全性**：開發依賴 `cross-spawn` 7.0.6 → 7.1.2（GHSA-ghv9-86vm-4v8m）。新的編譯快取位於作業系統暫存目錄，取捨與停用方式見 [SECURITY.md](SECURITY.md)。

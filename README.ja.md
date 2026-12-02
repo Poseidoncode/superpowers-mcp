@@ -23,7 +23,7 @@
 | :--- | :--- | :--- |
 | **Tools** | `list_skills`, `read_skill` | 全スキルの指示書とチェックリストをオンデマンドで探索・検索・読み込み。 |
 | **Prompts** | 9 個のネイティブ Prompts | `session-start`, `feature-pipeline`, `structured-debug`, `skill-composition`, `sdd-implementer`, `sdd-task-reviewer`, `sdd-re-review`, `builder-check`, `plan-reviewer` |
-| **Resources** | 15 個の Skill URI + 1 ガイド | `skill://superpowers/<skill-name>` と `guide://superpowers/skill-compositions` |
+| **Resources** | 16 個の Skill URI + 1 ガイド | `skill://superpowers/<skill-name>` と `guide://superpowers/skill-compositions` |
 
 ### AI エージェントとの対話（基本操作）
 
@@ -180,6 +180,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 | 13 | **🤖 高度なエージェント制御** | **`using-superpowers`** | **基本規律とスキル導入**：適切なスキルを必ず検索・適用するための Superpowers の基本規律を確立。 | セッション開始時に自動読み込みされ、AI の行動規範を規定。 |
 | 14 | **🤖 高度なエージェント制御** | **`writing-skills`** | **スキルの作成と管理**：新しい Superpowers スキルの作成、テスト、パッケージ化の標準手順。 | チーム独自の新しいスキルを作成または拡張したい時。 |
 | 15 | **🤖 高度なエージェント制御** | **`diagnosing-superpowers`** | **セッションのフォレンジックとバグ報告**：ディスク上のトランスクリプトから問題の経緯を証拠付きで再構成し、スクラブ済みバンドルや GitHub issue 草案を作成。 | セッションが迷走した原因を証拠で解明したい時や、Superpowers メンテナへバグ報告する時。 |
+| 16 | **🛡️ 品質とレビュー** | **`security-review`** | **セキュリティレビュー**：入口を洗い出し、依存関係とシークレットのスキャン（git 履歴を含む）を実行し、各指摘を検証して、確認範囲の明示で締めくくる。コードレビューであり、ペネトレーションテストではない。 | 認証・ユーザー入力・シークレットを扱うコードを出荷する前、またはアプリ・API・フロントエンドのセキュリティ確認を求められたとき。 |
 
 ---
 
@@ -187,8 +188,9 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ### v6.6.0（最新）
 
-- **Quick Fix パイプラインとシナリオレシピを追加**：`docs/skill-compositions.md` に Pipeline 5（Quick Fix）、タスク規模別の選択表、失敗時のループ、12 個のシナリオレシピ（hotfix、パフォーマンス、レビュー対応、スパイク、作業再開、アップグレード、フロントエンド、データ、インフラ、セキュリティ修正、ドキュメント/調査、スキル作成）を追加しました。`skill-composition` プロンプトが自動で案内します。
-- **ガイドを一部だけ読む**：`guide://superpowers/skill-compositions/index` が 31 セクションを一覧し、`guide://superpowers/skill-compositions/<section>` は約 24 KB のガイド全体ではなく単一のパイプラインまたはレシピだけを返します。
+- **新スキル `security-review`**（全 16 スキル）：自分のアプリ・API・フロントエンド・開発環境のセキュリティ問題を確認します。入口の洗い出し、利用可能な依存関係・シークレット・git 履歴のスキャン、各指摘を「確認済み」か「疑い」で区別し、確認した範囲としていない範囲を明記します。「安全」とは言わず、ペネトレーションテストではなくコードレビューです。Security Review のシナリオレシピも追加。
+- **Quick Fix パイプラインとシナリオレシピを追加**：`docs/skill-compositions.md` に Pipeline 5（Quick Fix）、タスク規模別の選択表、失敗時のループ、13 個のシナリオレシピ（hotfix、パフォーマンス、レビュー対応、スパイク、作業再開、アップグレード、フロントエンド、データ、インフラ、セキュリティ修正、ドキュメント/調査、スキル作成）を追加しました。`skill-composition` プロンプトが自動で案内します。
+- **ガイドを一部だけ読む**：`guide://superpowers/skill-compositions/index` が 32 セクションを一覧し、`guide://superpowers/skill-compositions/<section>` は約 24 KB のガイド全体ではなく単一のパイプラインまたはレシピだけを返します。
 - **起動の高速化**：小さな launcher が Node のコンパイルキャッシュを有効にし、setup runner は `--setup` のときだけ読み込みます。計測環境で起動は約 58.7 ms → 52.1 ms、RSS は約 68 MB → 64 MB でした。
 - **Brainstorming ビジュアルサーバー**：コンテンツディレクトリが再作成された後も、コンテンツ監視が確実に再設定されるようになりました。
 - **セキュリティ**：開発依存の `cross-spawn` を 7.0.6 → 7.1.2 に更新（GHSA-ghv9-86vm-4v8m）。新しいコンパイルキャッシュは OS の一時ディレクトリに置かれます。トレードオフと無効化方法は [SECURITY.md](SECURITY.md) を参照してください。

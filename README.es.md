@@ -23,7 +23,7 @@ Este documento resume la información y las instrucciones de uso para empaquetar
 | :--- | :--- | :--- |
 | **Tools** | `list_skills`, `read_skill` | Descubre, busca y carga las instrucciones completas y listas de verificación de cada skill bajo demanda. |
 | **Prompts** | 9 Native Prompts | `session-start`, `feature-pipeline`, `structured-debug`, `skill-composition`, `sdd-implementer`, `sdd-task-reviewer`, `sdd-re-review`, `builder-check`, `plan-reviewer` |
-| **Resources** | 15 Skill URIs + 1 Guide | `skill://superpowers/<skill-name>` además de `guide://superpowers/skill-compositions` |
+| **Resources** | 16 Skill URIs + 1 Guide | `skill://superpowers/<skill-name>` además de `guide://superpowers/skill-compositions` |
 
 ### Conversar con el agente de IA (uso básico)
 
@@ -160,9 +160,9 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ---
 
-## 📋 Resumen de skills compatibles (15 skills principales y escenarios)
+## 📋 Resumen de skills compatibles (16 skills principales y escenarios)
 
-Para ayudarte a elegir el skill adecuado, hemos estructurado los 15 skills a lo largo del ciclo de vida del desarrollo de software (SDLC), combinando capacidades principales y escenarios recomendados por la comunidad:
+Para ayudarte a elegir el skill adecuado, hemos estructurado los 16 skills a lo largo del ciclo de vida del desarrollo de software (SDLC), combinando capacidades principales y escenarios recomendados por la comunidad:
 
 | # | Fase del SDLC | Nombre del skill | Qué hace (propósito y valor principal) | Escenario recomendado |
 | :-: | :--- | :--- | :--- | :--- |
@@ -181,13 +181,15 @@ Para ayudarte a elegir el skill adecuado, hemos estructurado los 15 skills a lo 
 | 13 | **🤖 Agentes avanzados** | **`using-superpowers`** | **Fundamentos y disciplina de Superpowers**: Establece la disciplina obligatoria de descubrimiento y carga de skills y las reglas de prioridad. | Se carga automáticamente al iniciar la sesión para imponer los estándares de ingeniería. |
 | 14 | **🤖 Agentes avanzados** | **`writing-skills`** | **Creación y mantenimiento de skills**: Guía la creación, prueba y empaquetado de nuevos skills de Superpowers. | Al crear skills personalizados o mejorar las instrucciones existentes. |
 | 15 | **🤖 Agentes avanzados** | **`diagnosing-superpowers`** | **Forense de sesiones e informes**: Reconstruye qué falló en una sesión a partir de transcripciones en disco con evidencia citada; prepara paquetes depurados e issues de GitHub. | Cuando una sesión se desvió y necesitas evidencia del porqué, o un informe para los mantenedores. |
+| 16 | **🛡️ Calidad y revisión** | **`security-review`** | **Revisión de seguridad**: Mapea los puntos de entrada, ejecuta análisis de dependencias y secretos (incluido el historial de git), verifica cada hallazgo y termina con una declaración de cobertura. Revisa código; no es una prueba de penetración. | Antes de publicar código que maneja autenticación, entradas de usuario o secretos; cuando se pide revisar una app, API o frontend en busca de problemas de seguridad. |
 
 ## 🆕 Novedades recientes
 
 ### v6.6.0 (última versión)
 
+- **Nuevo skill `security-review`** (16 skills en total): revisa tu propia app, API, frontend o entorno de desarrollo en busca de problemas de seguridad. Mapea los puntos de entrada, ejecuta los análisis de dependencias, secretos e historial de git que existan, marca cada hallazgo como Confirmado o Sospechado y termina indicando qué se revisó y qué no. Nunca dice «seguro»; es una revisión de código, no una prueba de penetración. Añade la receta Security Review.
 - **Nuevo pipeline Quick Fix y recetas por escenario**: `docs/skill-compositions.md` añade el Pipeline 5 (Quick Fix), una tabla para elegir según el tamaño de la tarea, bucles de fallo y 12 recetas por escenario (hotfix, rendimiento, respuesta a revisiones, spike, retomar trabajo, actualización, frontend, datos, infraestructura, corrección de seguridad, documentación/investigación, creación de skills). El prompt `skill-composition` las recomienda automáticamente.
-- **Leer solo una parte de la guía**: `guide://superpowers/skill-compositions/index` lista las 31 secciones y `guide://superpowers/skill-compositions/<section>` devuelve solo un pipeline o una receta en lugar de toda la guía de ~24 KB.
+- **Leer solo una parte de la guía**: `guide://superpowers/skill-compositions/index` lista las 32 secciones y `guide://superpowers/skill-compositions/<section>` devuelve solo un pipeline o una receta en lugar de toda la guía de ~24 KB.
 - **Arranque más rápido**: un launcher pequeño activa la caché de compilación de Node y el setup runner solo se carga con `--setup`; en la máquina de medición el arranque pasó de unos 58,7 ms a 52,1 ms y el RSS de unos 68 MB a 64 MB.
 - **Servidor visual de brainstorming**: el vigilante de contenido vuelve a engancharse de forma fiable cuando se recrea su directorio de contenido.
 - **Seguridad**: dependencia de desarrollo `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m). La nueva caché de compilación vive en el directorio temporal del sistema; consulta [SECURITY.md](SECURITY.md) para el compromiso y cómo desactivarla.

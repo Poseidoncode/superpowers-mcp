@@ -23,7 +23,7 @@ This document summarizes the information and usage instructions for packaging th
 | :--- | :--- | :--- |
 | **Tools** | `list_skills`, `read_skill` | Discover, search, and load full skill instructions and checklists on demand. |
 | **Prompts** | 9 Native Prompts | `session-start`, `feature-pipeline`, `structured-debug`, `skill-composition`, `sdd-implementer`, `sdd-task-reviewer`, `sdd-re-review`, `builder-check`, `plan-reviewer` |
-| **Resources** | 15 Skill URIs + 1 Guide | `skill://superpowers/<skill-name>` plus `guide://superpowers/skill-compositions` |
+| **Resources** | 16 Skill URIs + 1 Guide | `skill://superpowers/<skill-name>` plus `guide://superpowers/skill-compositions` |
 
 ### Chatting with the AI Agent (Basic Usage)
 
@@ -160,9 +160,9 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ---
 
-## 📋 Supported Skills Overview (15 Core Skills & Scenarios)
+## 📋 Supported Skills Overview (16 Core Skills & Scenarios)
 
-To help you choose the right skill, we have structured all 15 skills across the Software Development Lifecycle (SDLC), merging core capabilities and community-recommended scenarios:
+To help you choose the right skill, we have structured all 16 skills across the Software Development Lifecycle (SDLC), merging core capabilities and community-recommended scenarios:
 
 | # | SDLC Phase | Skill Name | What It Does (Purpose & Core Value) | Recommended Scenario |
 | :-: | :--- | :--- | :--- | :--- |
@@ -181,13 +181,15 @@ To help you choose the right skill, we have structured all 15 skills across the 
 | 13 | **🤖 Advanced Agents** | **`using-superpowers`** | **Superpowers Foundation & Discipline**: Establishes mandatory skill discovery, loading discipline, and priority rules. | Automatically loaded at session start to enforce software engineering standards. |
 | 14 | **🤖 Advanced Agents** | **`writing-skills`** | **Skill Authoring & Maintenance**: Guides the creation, testing, and packaging of new Superpowers skills. | When creating custom skills or enhancing existing skill instructions. |
 | 15 | **🤖 Advanced Agents** | **`diagnosing-superpowers`** | **Session Forensics & Maintainer Reports**: Reconstructs what went wrong in a session from on-disk transcripts with cited evidence; drafts scrubbed bundles and GitHub issues. | When a session went sideways and you need evidence of why, or a bug report for the Superpowers maintainers. |
+| 16 | **🛡️ Quality & Review** | **`security-review`** | **Security Review**: Maps entry points, runs dependency and secret scans (including git history), verifies each finding, and ends with a coverage statement. Reviews code; it is not a pentest. | Before shipping code that handles authentication, user input, or secrets; when asked to check an app, API, or frontend for security problems. |
 
 ## 🆕 Recent Updates
 
 ### v6.6.0 (Latest)
 
-- **New Quick Fix pipeline and scenario recipes**: `docs/skill-compositions.md` adds Pipeline 5 (Quick Fix), a task-size picker, failure loops and 12 scenario recipes (hotfix, performance, review feedback, spike, resume, upgrade, frontend, data, infrastructure, security fix, docs/research, skill authoring). The `skill-composition` prompt routes to them.
-- **Read one part of the guide**: `guide://superpowers/skill-compositions/index` lists the 31 sections and `guide://superpowers/skill-compositions/<section>` returns just one pipeline or recipe instead of the whole ~24 KB guide.
+- **New skill `security-review`** (16 skills total): review your own app, API, frontend or dev setup for security problems. It maps entry points, runs the dependency, secret and git-history scans that exist, verifies each finding as Confirmed or Suspected, and ends with what was and was not checked. It never says "secure"; it is a code review, not a pentest. Adds a Security Review scenario recipe.
+- **New Quick Fix pipeline and scenario recipes**: `docs/skill-compositions.md` adds Pipeline 5 (Quick Fix), a task-size picker, failure loops and 13 scenario recipes (hotfix, performance, review feedback, spike, resume, upgrade, frontend, data, infrastructure, security fix, docs/research, skill authoring). The `skill-composition` prompt routes to them.
+- **Read one part of the guide**: `guide://superpowers/skill-compositions/index` lists the 32 sections and `guide://superpowers/skill-compositions/<section>` returns just one pipeline or recipe instead of the whole ~24 KB guide.
 - **Faster startup**: a small launcher enables Node's compile cache and the setup runner is loaded only for `--setup`; on the measuring machine startup went from about 58.7 ms to 52.1 ms and RSS from about 68 MB to 64 MB.
 - **Brainstorming visual server**: the content watcher now re-arms reliably after its content directory is recreated.
 - **Security**: dev dependency `cross-spawn` 7.0.6 → 7.1.2 (GHSA-ghv9-86vm-4v8m). The new compile cache lives in the OS temp directory; see [SECURITY.md](SECURITY.md) for the trade-off and how to disable it.

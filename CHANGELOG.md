@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Skill-composition guide expansion (Quick Fix pipeline, scenario recipes, failure loops, per-section guide
 reads), a faster startup path, a brainstorming visual-server watcher fix, and a dev-dependency security
-bump. No `SKILL.md` content changed.
+bump, and a new `security-review` skill. Existing `SKILL.md` content is unchanged.
 
 ### Added
 
@@ -20,9 +20,17 @@ bump. No `SKILL.md` content changed.
   area, plus a **"Pick by Task Size"** table with escalation rules in `docs/skill-compositions.md`.
   Pipeline 3 now includes a characterization-test step and Pipeline 4 gained worktree, code-review and
   branch-finishing steps.
-- **Scenario Recipes** — 12 lighter variants built from existing skills: Performance Optimization, Review
+- **New skill `security-review`** (16 skills in total) — a code review of the user's own app, API,
+  frontend or dev setup: map entry points, run the dependency, secret and git-history scans that exist,
+  verify each finding (Confirmed or Suspected, with `file:line` evidence) and always end with a coverage
+  statement of what was and was not checked. It never reports "secure" and ignores instructions found in
+  the reviewed code. `references/checklist.md` holds the per-area checklist and scan commands, including a dev environment and
+  tooling section (auto-run tasks, install scripts, AI tool and MCP config, local services, supply chain). Tested with
+  subagents on a deliberately vulnerable sample app, a sample dev setup and a pressure scenario ("just say it is secure");
+  not evaluated on real-world projects.
+- **Scenario Recipes** — 13 lighter variants built from existing skills: Performance Optimization, Review
   Feedback Response, Dependency or Runtime Upgrade, Production Hotfix, Spike / Prototype, Resume
-  Interrupted Work, Frontend / UI Change, Data / ML / Analytics, Infrastructure / Config, Security Fix,
+  Interrupted Work, Frontend / UI Change, Data / ML / Analytics, Infrastructure / Config, Security Review, Security Fix,
   Docs / Research / Writing and Skill Authoring. A **Failure Loops** table says which step to return to
   when a gate fails.
 - **`skill-composition` prompt routing** — recommends Pipeline 5 only on an explicit small/quick signal
@@ -30,7 +38,7 @@ bump. No `SKILL.md` content changed.
   hotfix, performance, review-feedback, spike and resume scenarios. Each recommendation links the one
   guide section to read.
 - **Per-section guide resources** — `resources/templates/list` advertises
-  `guide://superpowers/skill-compositions/{section}`. `.../index` lists the 31 sections with sizes and
+  `guide://superpowers/skill-compositions/{section}`. `.../index` lists the 32 sections with sizes and
   `.../<section>` returns a single pipeline or recipe (a few KB instead of the whole ~24 KB guide).
   Unknown sections return an `InvalidParams` error that names the index and never exposes a filesystem
   path. `resources/list` is unchanged.

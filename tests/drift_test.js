@@ -31,7 +31,9 @@ const SKILLS_DIR = path.join(ROOT, "skills");
  * "name: reason" — only the part before the colon is compared, and check 4
  * exempts them from the baseline-entry requirement.
  */
-const FORK_ONLY_SKILLS = [];
+const FORK_ONLY_SKILLS = [
+    "security-review: fork-authored code and API security review workflow; not an upstream skill",
+];
 const forkOnlyNames = () => FORK_ONLY_SKILLS.map((entry) => entry.split(":")[0].trim());
 
 const failures = [];
