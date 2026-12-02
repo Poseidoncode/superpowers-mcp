@@ -46,6 +46,9 @@ function report(name, ok) {
     }
 }
 
+// Output + exit state per spawned server, so a startup timeout can say why.
+const serverDiagnostics = new Map();
+
 async function waitForServerInfo(sessionDir, timeoutMs = 20000) {
     const infoFile = path.join(sessionDir, "state", "server-info");
     const t0 = Date.now();
@@ -56,7 +59,11 @@ async function waitForServerInfo(sessionDir, timeoutMs = 20000) {
             await new Promise((r) => setTimeout(r, 100));
         }
     }
-    throw new Error("server-info not written in time");
+    const diag = serverDiagnostics.get(sessionDir);
+    throw new Error(
+        "server-info not written in time" +
+        (diag ? ` (exit=${diag.exit}; output: ${diag.output.trim().slice(-2000) || "<none>"})` : "")
+    );
 }
 
 function waitForClose(child, timeoutMs = 3000) {
@@ -73,7 +80,7 @@ function waitForClose(child, timeoutMs = 3000) {
 }
 
 function startServer(sessionDir, extraEnv = {}) {
-    return spawn("node", [SERVER_CJS], {
+    const child = spawn("node", [SERVER_CJS], {
         env: {
             ...process.env,
             BRAINSTORM_DIR: sessionDir,
@@ -82,6 +89,12 @@ function startServer(sessionDir, extraEnv = {}) {
         },
         stdio: ["ignore", "pipe", "pipe"],
     });
+    const diag = { exit: "running", output: "" };
+    serverDiagnostics.set(sessionDir, diag);
+    child.stdout.on("data", (d) => { diag.output += d.toString(); });
+    child.stderr.on("data", (d) => { diag.output += d.toString(); });
+    child.on("exit", (code, signal) => { diag.exit = signal || code; });
+    return child;
 }
 
 // Bootstrap must also surface the Set-Cookie header for getWithCookie.

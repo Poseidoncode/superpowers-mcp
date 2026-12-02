@@ -1096,19 +1096,21 @@ function currentContentIno() {
   }
 }
 
-function onContentEvent(eventType, filename) {
+function onContentEvent(eventType, filename, source) {
+  // Ignore events from a watcher that has already been replaced or closed.
+  if (source && source !== watcher) return;
   // The watched directory itself was deleted. On Linux, inotify reports
   // IN_DELETE_SELF/IN_IGNORED as a plain 'rename' event carrying the dir's
   // OWN basename and NO error — so the watcher stays non-null while being
-  // dead. Tear it down so ensureContentWatcher can re-arm it once the dir is
-  // recreated. Guard with an inode check: a LATE delete event from an old,
-  // already-replaced watcher can arrive after the new watcher is live, and
-  // we must not kill the healthy new watcher.
+  // dead. Tear it down and re-arm. Do NOT decide this from the inode number:
+  // filesystems reuse the inode of a just-deleted directory for the next
+  // mkdir, so "same inode" does not prove "same directory" (the delete event
+  // is also delivered asynchronously, possibly after the dir was recreated).
+  // Re-arming a healthy watcher is harmless: catch-up below reports any
+  // screens that appeared while we were not watching.
   if (filename === path.basename(CONTENT_DIR)) {
-    const ino = currentContentIno();
-    if (ino === null || ino !== contentDirIno) {
-      stopWatcher();
-    }
+    stopWatcher();
+    ensureContentWatcher(true);
     return;
   }
   if (!filename || filename.startsWith('.') || !filename.endsWith('.html')) return;
@@ -1142,7 +1144,7 @@ function onContentEvent(eventType, filename) {
 //   1. onContentEvent sees the dir's own basename → stopWatcher() already ran;
 //   2. the dir was replaced without us noticing (inode mismatch vs the inode
 //      we started watching) → re-arm here.
-function ensureContentWatcher() {
+function ensureContentWatcher(catchUp) {
   if (watcher) {
     const ino = currentContentIno();
     if (ino === null || ino === contentDirIno) return;
@@ -1150,12 +1152,24 @@ function ensureContentWatcher() {
   }
   if (!fs.existsSync(CONTENT_DIR)) return;
   try {
+    const previouslyKnown = knownFiles;
     rescanKnownFiles();
     contentDirIno = currentContentIno();
-    watcher = fs.watch(CONTENT_DIR, onContentEvent);
-    watcher.on('error', (err) => {
+    const w = fs.watch(CONTENT_DIR, (eventType, filename) => onContentEvent(eventType, filename, w));
+    watcher = w;
+    if (catchUp) {
+      // Screens written while the watcher was dead produced no event; treat
+      // them as new so clients still get their reload.
+      for (const f of Array.from(knownFiles)) {
+        if (!previouslyKnown.has(f)) {
+          knownFiles.delete(f);
+          onContentEvent('rename', f, w);
+        }
+      }
+    }
+    w.on('error', (err) => {
       console.error('fs.watch error:', err.message);
-      watcher = null;
+      if (watcher === w) watcher = null;
       if (watcherRetryTimer) clearTimeout(watcherRetryTimer);
       watcherRetryTimer = setTimeout(() => {
         watcherRetryTimer = null;
