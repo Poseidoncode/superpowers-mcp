@@ -48,6 +48,7 @@
   "scripts": {
     "build": "node esbuild.js --production",
     "watch": "node esbuild.js --watch",
+    "typecheck": "tsc --noEmit",
     "pretest": "npm run build",
     "test": "node scripts/run-tests.js",
     "drift": "node scripts/upstream-drift.js --fetch",

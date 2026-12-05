@@ -96,6 +96,13 @@ const managerConfig = {
     format: "cjs",
 };
 
+const guideSectionsConfig = {
+    ...baseConfig,
+    entryPoints: ["src/guide-sections.ts"],
+    outfile: path.join(__dirname, "out", "guide-sections.js"),
+    format: "cjs",
+};
+
 const setupConfig = {
     ...baseConfig,
     entryPoints: ["src/setup-cli.ts"],
@@ -121,6 +128,7 @@ async function build() {
             esbuild.context(serverConfig),
             esbuild.context(launcherConfig),
             esbuild.context(managerConfig),
+            esbuild.context(guideSectionsConfig),
             esbuild.context(setupConfig),
             esbuild.context(setupRunnerConfig),
         ]);
@@ -131,6 +139,7 @@ async function build() {
             esbuild.build(serverConfig),
             esbuild.build(launcherConfig),
             esbuild.build(managerConfig),
+            esbuild.build(guideSectionsConfig),
             esbuild.build(setupConfig),
             esbuild.build(setupRunnerConfig),
         ]);

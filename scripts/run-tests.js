@@ -52,6 +52,7 @@ const HAVE_PWSH = havePwsh();
 
 const SUITES = [
     "tests/edge_cases_test.js",
+    "tests/guide_sections_test.js",
     "tests/run_test.js",
     "tests/client_truncation_test.js",
     "tests/brainstorm_server_test.js",
