@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![バージョン](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![バージョン](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 このドキュメントは、Superpowers スキルライブラリと自律型ワークフローを、独立した高パフォーマンスかつ安全な **Model Context Protocol (MCP)** サーバーにパッケージ化した使用説明書です。
@@ -186,7 +186,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 最近の更新
 
-### 未リリース（main）
+### v6.7.0（最新）
 
 - **タスクあたりのコンテキストを削減**: 提供するスキルから Graphviz の `dot` フローチャート（約 13 KB）を除去しました。フル機能開発パイプラインの読み込みは約 8.29 万文字（約 2.07 万トークン）になり、新しいトークン予算テストで監視しています。
 - **スキルの一部だけを読み込み**: `read_skill` に `section` パラメータを追加しました。`section: "outline"` でセクション一覧とサイズを確認し（brainstorming は約 17 KB が約 1 KB）、必要なものだけを取得できます。
@@ -195,7 +195,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 - **パイプライン一覧を一本化**: プロンプトはルーティングされたパイプラインだけを展開し、`using-superpowers` はチェーンを繰り返しません。
 - 範囲と制限は [SECURITY.md](SECURITY.md) を参照してください。
 
-### v6.6.0（最新）
+### v6.6.0
 
 - **新スキル `security-review`**（全 16 スキル）：自分のアプリ・API・フロントエンド・開発環境のセキュリティ問題を確認します。入口の洗い出し、利用可能な依存関係・シークレット・git 履歴のスキャン、各指摘を「確認済み」か「疑い」で区別し、確認した範囲としていない範囲を明記します。「安全」とは言わず、ペネトレーションテストではなくコードレビューです。Security Review のシナリオレシピも追加。
 - **Quick Fix パイプラインとシナリオレシピを追加**：`docs/skill-compositions.md` に Pipeline 5（Quick Fix）、タスク規模別の選択表、失敗時のループ、13 個のシナリオレシピ（hotfix、パフォーマンス、レビュー対応、スパイク、作業再開、アップグレード、フロントエンド、データ、インフラ、セキュリティ修正、ドキュメント/調査、スキル作成）を追加しました。`skill-composition` プロンプトが自動で案内します。

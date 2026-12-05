@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Version](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Version](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 이 문서는 Superpowers 스킬 라이브러리와 자율 에이전트 워크플로우를 독립적이고 고성능이며 안전한 **Model Context Protocol (MCP)** 서버로 패키징한 사용 지침을 요약한 것입니다.
@@ -184,7 +184,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 최근 업데이트
 
-### 미출시 (main)
+### v6.7.0 (최신)
 
 - **작업당 컨텍스트 감소**: 제공되는 스킬에서 Graphviz `dot` 순서도(약 13 KB)를 제거했습니다. 전체 기능 개발 파이프라인은 이제 약 8.29만 자(약 2.07만 토큰)를 로드하며, 새 토큰 예산 테스트로 확인합니다.
 - **스킬의 일부만 로드**: `read_skill`에 `section` 매개변수가 추가되었습니다. `section: "outline"`으로 섹션 목록과 크기를 확인하고(brainstorming: 약 17 KB 대신 약 1 KB) 필요한 섹션만 요청하세요.
@@ -193,7 +193,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 - **파이프라인 목록 단일화**: 프롬프트는 라우팅된 파이프라인만 펼치고, `using-superpowers`는 더 이상 체인을 반복하지 않습니다.
 - 범위와 한계는 [SECURITY.md](SECURITY.md)를 참조하세요.
 
-### v6.6.0 (최신)
+### v6.6.0
 
 - **신규 스킬 `security-review`**(총 16개 스킬): 직접 만든 앱, API, 프런트엔드, 개발 환경의 보안 문제를 점검합니다. 진입점 파악, 사용 가능한 의존성·시크릿·git 기록 스캔, 각 발견을 '확인됨' 또는 '의심'으로 구분하고, 점검한 범위와 하지 않은 범위를 밝힙니다. '안전하다'고 말하지 않으며 모의 침투 테스트가 아닌 코드 리뷰입니다. Security Review 시나리오 레시피도 추가.
 - **Quick Fix 파이프라인과 시나리오 레시피 추가**: `docs/skill-compositions.md`에 Pipeline 5(Quick Fix), 작업 규모별 선택표, 실패 시 되돌아가는 루프, 12개 시나리오 레시피(hotfix, 성능, 리뷰 반영, 스파이크, 작업 재개, 업그레이드, 프런트엔드, 데이터, 인프라, 보안 수정, 문서/조사, 스킬 작성)가 추가되었습니다. `skill-composition` 프롬프트가 자동으로 안내합니다.

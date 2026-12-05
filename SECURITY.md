@@ -6,6 +6,7 @@ The following versions of Superpowers MCP are currently supported with security 
 
 | Version | Supported          |
 | ------- | ------------------ |
+| 6.7.x   | :white_check_mark: |
 | 6.6.x   | :white_check_mark: |
 | 6.5.x   | :white_check_mark: |
 | 6.4.10  | :white_check_mark: |
@@ -111,9 +112,9 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
 - **Initial Assessment**: Within 7 days
 - **Fix Released**: Within 30 days (depending on severity)
 
-## Unreleased — Section-wise Skill Reads, Dot-Graph Stripping & Scenario Routing (2026-12-05)
+## v6.7.0 — Section-wise Skill Reads, Dot-Graph Stripping & Scenario Routing (2026-12-05)
 
-> **Scope and status:** review of the changes on `main` since v6.6.0 only (new `read_skill` parameter, served-body
+> **Scope and status:** review of the changes since v6.6.0 only (new `read_skill` parameter, served-body
 > filter, routing table, one rewritten skill). **Not** a full-project security audit; no soak, cross-platform or
 > penetration testing was done, and `pwsh` was not available, so `tests/powershell/*` were not run. No
 > vulnerability in shipped runtime code was found or fixed in this change.

@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Versão](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Versão](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![Licença](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Este documento resume as informações e instruções de uso para empacotar as skills do Superpowers e o sistema de fluxos de trabalho autônomos em um servidor **Model Context Protocol (MCP)** independente, de alta performance e seguro.
@@ -185,7 +185,7 @@ Para ajudar você a escolher a skill certa, estruturamos as 16 skills ao longo d
 
 ## 🆕 Novidades recentes
 
-### Não lançado (main)
+### v6.7.0 (atual)
 
 - **Menos contexto por tarefa**: as skills servidas não incluem mais os fluxogramas Graphviz `dot` (cerca de 13 KB). O pipeline completo de novas funcionalidades agora carrega cerca de 82,9 mil caracteres (cerca de 20,7 mil tokens), protegido por um novo teste de orçamento de tokens.
 - **Carregar só parte de uma skill**: `read_skill` aceita `section`. Use `section: "outline"` para listar as seções com o tamanho (brainstorming: cerca de 1 KB em vez de cerca de 17 KB) e peça apenas as que precisar.
@@ -194,7 +194,7 @@ Para ajudar você a escolher a skill certa, estruturamos as 16 skills ao longo d
 - **Uma única lista de pipelines**: o prompt expande só o pipeline roteado; `using-superpowers` não repete mais as cadeias.
 - Veja [SECURITY.md](SECURITY.md) para escopo e limitações.
 
-### v6.6.0 (atual)
+### v6.6.0
 
 - **Nova skill `security-review`** (16 skills no total): revisa seu próprio app, API, frontend ou ambiente de desenvolvimento em busca de problemas de segurança. Mapeia os pontos de entrada, executa as varreduras de dependências, segredos e histórico do git disponíveis, classifica cada achado como Confirmado ou Suspeito e termina dizendo o que foi e o que não foi verificado. Nunca diz «seguro»; é uma revisão de código, não um teste de penetração. Adiciona a receita Security Review.
 - **Novo pipeline Quick Fix e receitas por cenário**: `docs/skill-compositions.md` adiciona o Pipeline 5 (Quick Fix), uma tabela para escolher pelo tamanho da tarefa, loops de falha e 12 receitas por cenário (hotfix, desempenho, resposta a revisões, spike, retomar trabalho, atualização, frontend, dados, infraestrutura, correção de segurança, documentação/pesquisa, criação de skills). O prompt `skill-composition` as recomenda automaticamente.

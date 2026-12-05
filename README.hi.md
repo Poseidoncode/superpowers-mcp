@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![संस्करण](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![संस्करण](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![लाइसेंस](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 यह दस्तावेज़ Superpowers skills लाइब्रेरी और स्वायत्त वर्कफ़्लो सिस्टम को एक स्वतंत्र, उच्च-प्रदर्शन और सुरक्षित **Model Context Protocol (MCP)** सर्वर के रूप में पैकेज करने की जानकारी और उपयोग निर्देशों का सारांश है।
@@ -185,7 +185,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 हाल के अपडेट
 
-### अप्रकाशित (main)
+### v6.7.0 (नवीनतम)
 
 - **हर कार्य के लिए कम संदर्भ**: परोसे जाने वाले skills से Graphviz `dot` फ़्लोचार्ट (लगभग 13 KB) हटा दिए गए हैं। पूरा फ़ीचर पाइपलाइन अब लगभग 82.9 हज़ार वर्ण (लगभग 20.7 हज़ार टोकन) लोड करता है, जिसे नया टोकन-बजट टेस्ट जाँचता है।
 - **skill का केवल एक हिस्सा लोड करें**: `read_skill` अब `section` पैरामीटर लेता है। `section: "outline"` से सेक्शन और उनके आकार देखें (brainstorming: लगभग 17 KB की जगह लगभग 1 KB), फिर केवल ज़रूरी सेक्शन माँगें।
@@ -194,7 +194,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 - **पाइपलाइन सूची का एक ही स्रोत**: प्रॉम्प्ट केवल रूट की गई पाइपलाइन को विस्तार से दिखाता है; `using-superpowers` अब श्रृंखलाएँ दोहराता नहीं।
 - दायरे और सीमाओं के लिए [SECURITY.md](SECURITY.md) देखें।
 
-### v6.6.0 (नवीनतम)
+### v6.6.0
 
 - **नई skill `security-review`** (कुल 16 skills): अपने ऐप, API, फ्रंटएंड या डेव वातावरण में सुरक्षा समस्याओं की जाँच करती है। प्रवेश बिंदुओं का नक्शा बनाती है, उपलब्ध निर्भरता, secrets और git इतिहास स्कैन चलाती है, हर निष्कर्ष को पुष्ट या संदिग्ध चिह्नित करती है, और बताती है कि क्या जाँचा गया और क्या नहीं। यह कभी "सुरक्षित" नहीं कहती; यह कोड समीक्षा है, पेनेट्रेशन टेस्ट नहीं। Security Review परिदृश्य रेसिपी भी जुड़ी है।
 - **नया Quick Fix पाइपलाइन और परिदृश्य रेसिपी**: `docs/skill-compositions.md` में Pipeline 5 (Quick Fix), कार्य के आकार के अनुसार चुनने की तालिका, विफलता पर लौटने वाले लूप और 12 परिदृश्य रेसिपी (hotfix, प्रदर्शन, रिव्यू फ़ीडबैक, spike, काम फिर शुरू करना, अपग्रेड, फ्रंटएंड, डेटा, इंफ्रास्ट्रक्चर, सुरक्षा सुधार, दस्तावेज़/शोध, स्किल लेखन) जोड़े गए हैं। `skill-composition` prompt इन्हें अपने आप सुझाता है।

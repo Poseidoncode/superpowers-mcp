@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Version](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Version](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 This document summarizes the information and usage instructions for packaging the Superpowers skills and autonomous workflow system into an independent, high-performance, and secure **Model Context Protocol (MCP)** server.
@@ -185,7 +185,7 @@ To help you choose the right skill, we have structured all 16 skills across the 
 
 ## 🆕 Recent Updates
 
-### Unreleased (main)
+### v6.7.0 (Latest)
 
 - **Less context per task**: Graphviz `dot` flowcharts are stripped from served skills (about 13 KB). The full feature pipeline now loads about 82.9k characters (roughly 20.7k tokens), guarded by a new token-budget test.
 - **Load part of a skill**: `read_skill` accepts `section`. Use `section: "outline"` to list a skill's sections with sizes (brainstorming: about 1 KB instead of about 17 KB), then request only the slugs you need.
@@ -194,7 +194,7 @@ To help you choose the right skill, we have structured all 16 skills across the 
 - **One pipeline list**: the prompt expands only the routed pipeline; `using-superpowers` no longer repeats the chains.
 - See [SECURITY.md](SECURITY.md) for scope and limitations.
 
-### v6.6.0 (Latest)
+### v6.6.0
 
 - **New skill `security-review`** (16 skills total): review your own app, API, frontend or dev setup for security problems. It maps entry points, runs the dependency, secret and git-history scans that exist, verifies each finding as Confirmed or Suspected, and ends with what was and was not checked. It never says "secure"; it is a code review, not a pentest. Adds a Security Review scenario recipe.
 - **New Quick Fix pipeline and scenario recipes**: `docs/skill-compositions.md` adds Pipeline 5 (Quick Fix), a task-size picker, failure loops and 13 scenario recipes (hotfix, performance, review feedback, spike, resume, upgrade, frontend, data, infrastructure, security fix, docs/research, skill authoring). The `skill-composition` prompt routes to them.

@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![版本](https://img.shields.io/badge/version-6.6.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![版本](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![授權](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 本文檔總結了將 Superpowers 技能庫與自主 Agent 工作流架構打包成獨立、高效能且安全加固的 **Model Context Protocol (MCP)** 伺服器之相關資訊與使用說明。
@@ -184,7 +184,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 最近更新
 
-### 未發布（main）
+### v6.7.0（最新版）
 
 - **每項任務使用更少上下文**：提供技能時會移除 Graphviz `dot` 流程圖（約 13 KB）。完整功能開發流水線現在約載入 8.29 萬字元（約 2.07 萬 token），並由新的 token 預算測試把關。
 - **只載入技能的一部分**：`read_skill` 新增 `section` 參數。用 `section: "outline"` 列出技能的各段落與大小（brainstorming：約 1 KB，原本約 17 KB），再只要求需要的段落。
@@ -193,7 +193,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 - **流水線清單單一來源**：prompt 只展開被路由到的流水線；`using-superpowers` 不再重複各條技能鏈。
 - 範圍與限制請見 [SECURITY.md](SECURITY.md)。
 
-### v6.6.0（最新版）
+### v6.6.0
 
 - **新技能 `security-review`**（共 16 個技能）：檢查自己的應用、API、前端或開發環境是否有資安問題。盤點入口點、執行現有的依賴、機密與 git 歷史掃描，把每項發現標為已確認或疑似，並說明哪些有檢查、哪些沒有。它不會說「安全」，屬於程式碼審查而非滲透測試。並新增 Security Review 情境配方。
 - **新增 Quick Fix 流程與情境配方**：`docs/skill-compositions.md` 新增 Pipeline 5（Quick Fix）、依任務規模選流程的對照表、失敗回圈，以及 12 個情境配方（hotfix、效能、審查回饋、spike、接續工作、升級、前端、資料、基礎設施、資安修補、文件/研究、技能撰寫）。`skill-composition` prompt 會自動導向它們。

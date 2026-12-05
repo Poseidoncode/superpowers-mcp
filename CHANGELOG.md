@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.7.0] - 2026-12-05
+
 Lower token cost per task and more predictable skill selection: section-wise skill loading, server-side
 removal of Graphviz flowcharts, a triage entry point instead of the "1% rule", multilingual scenario
 routing and a single source for the pipeline list. Skill content other than `using-superpowers` is unchanged.
