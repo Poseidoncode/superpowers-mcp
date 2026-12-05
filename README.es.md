@@ -185,6 +185,15 @@ Para ayudarte a elegir el skill adecuado, hemos estructurado los 16 skills a lo 
 
 ## 🆕 Novedades recientes
 
+### Sin publicar (main)
+
+- **Menos contexto por tarea**: las skills servidas ya no incluyen los diagramas Graphviz `dot` (unos 13 KB). El pipeline completo de nuevas funcionalidades carga ahora unos 82,9 mil caracteres (unos 20,7 mil tokens), vigilado por una nueva prueba de presupuesto de tokens.
+- **Cargar solo una parte de una skill**: `read_skill` acepta `section`. Usa `section: "outline"` para listar las secciones con su tamaño (brainstorming: unos 1 KB en lugar de unos 17 KB) y pide solo las que necesites.
+- **Triaje en lugar de la «regla del 1 %»**: `using-superpowers` tiene ahora tres niveles (responder directamente, una skill, un pipeline), así que las tareas triviales ya no cargan skills.
+- **Enrutamiento de escenarios en 6 idiomas**: el prompt `skill-composition` reconoce escenarios en inglés, chino, japonés, coreano, español y portugués, y lo indica cuando nada coincide en lugar de adivinar.
+- **Una sola lista de pipelines**: el prompt solo despliega el pipeline enrutado; `using-superpowers` ya no repite las cadenas.
+- Consulta [SECURITY.md](SECURITY.md) para el alcance y las limitaciones.
+
 ### v6.6.0 (última versión)
 
 - **Nuevo skill `security-review`** (16 skills en total): revisa tu propia app, API, frontend o entorno de desarrollo en busca de problemas de seguridad. Mapea los puntos de entrada, ejecuta los análisis de dependencias, secretos e historial de git que existan, marca cada hallazgo como Confirmado o Sospechado y termina indicando qué se revisó y qué no. Nunca dice «seguro»; es una revisión de código, no una prueba de penetración. Añade la receta Security Review.

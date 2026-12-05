@@ -15,6 +15,9 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { SkillsManager } from "./skills-manager.js";
 import { parseGuideSections } from "./guide-sections.js";
+import { routeScenario } from "./scenario-routing.js";
+import { RECIPES_LINE, renderPipelineList } from "./pipeline-catalog.js";
+import { parseSkillSections, renderSkillOutline, selectSkillSections } from "./skill-sections.js";
 import {
     FEATURE_PIPELINE,
     STRUCTURED_DEBUG_PIPELINE,
@@ -219,9 +222,20 @@ async function findSkillForClient(skillName: string) {
     }
 }
 
+/**
+ * Removes Graphviz flowchart fences (```dot blocks whose body is a `digraph`)
+ * from skill text sent to the model. The graphs duplicate the surrounding prose,
+ * cost ~9% of a full pipeline load, and are only useful for the renderer in
+ * tests/writing-skills. Fences that merely use the `dot` tag for something else
+ * (e.g. the "Code in Flowcharts" anti-pattern example) are kept.
+ */
+function stripDotGraphs(body: string): string {
+    return body.replace(/^```dot[ \t]*\r?\n[ \t]*(?:strict[ \t]+)?(?:di)?graph\b[\s\S]*?^```[ \t]*\r?\n?/gm, "");
+}
+
 async function readSkillContentForClient(skillPath: string) {
     try {
-        return await skillsManager.readSkillContent(skillPath);
+        return stripDotGraphs(await skillsManager.readSkillContent(skillPath));
     } catch (err: unknown) {
         rethrowIfSkillsRootChanged(err);
         throw err;
@@ -958,7 +972,7 @@ server.setRequestHandler(GetPromptRequestSchema, async (request) => {
         const sessionContext = `<EXTREMELY_IMPORTANT>
 You have superpowers.
 
-**Below is the full content of your 'superpowers:using-superpowers' skill - your introduction to using skills. For all other skills, use the read_skill tool:**
+**Below is the full content of your 'superpowers:using-superpowers' skill - your introduction to using skills. For all other skills, use the read_skill tool (pass section=\"outline\" first to load a large skill piecemeal instead of whole):**
 
 ${skillContent}
 </EXTREMELY_IMPORTANT>`;
@@ -1236,42 +1250,17 @@ ${skillContent}
         }
 
         let scenarioFocus = "";
+        let pipelineListFocus: string | undefined;
         if (rawScenario) {
-            const lower = rawScenario.toLowerCase();
-            // Word-anchored so a keyword buried inside an unrelated longer word
-            // ("reNEWal") does not select a pipeline. The build branch also accepts
-            // a prefix, since "rebuild" is a real request that anchoring alone drops.
-            // Quick Fix is only recommended on an explicit "small/quick" signal; a bare
-            // "fix a bug" still goes to the fuller debugging pipeline (Pipeline 2).
-            // Recipes are lighter variants of the pipelines. Their focus line says "Recipe"
-            // (not "Pipeline N") so anything parsing the pipeline number is unaffected.
-            const recipe =
-                /\bhot[- ]?fix\w*\b/.test(lower) ? "Production Hotfix"
-                : /\b(?:performance|perf|optimi[sz]\w*|latency|slow(?:er|ness)?|speed[- ]?up)\b/.test(lower) ? "Performance Optimization"
-                : /\b(?:review (?:feedback|comments?)|pr (?:feedback|comments?)|address(?:ing)? (?:the )?review)\b/.test(lower) ? "Review Feedback Response"
-                : /\b(?:spike|prototype|proof[- ]of[- ]concept|poc)\b/.test(lower) ? "Spike / Prototype"
-                : /\b(?:resume|resuming|continue|pick up|handoff|hand-off)\b/.test(lower) ? "Resume Interrupted Work"
-                : "";
-            const focusSection = (slug: string): string => `> Read just this part: \`${guideSectionUri(slug)}\`\n`;
-            if (recipe) {
-                const recipeSlug: Record<string, string> = {
-                    "Production Hotfix": "recipe-production-hotfix",
-                    "Performance Optimization": "recipe-performance-optimization",
-                    "Review Feedback Response": "recipe-review-feedback-response",
-                    "Spike / Prototype": "recipe-spike-prototype",
-                    "Resume Interrupted Work": "recipe-resume-interrupted-work",
-                };
-                scenarioFocus = `\n> **Recommended Recipe Focus:** ${recipe}\n${focusSection(recipeSlug[recipe])}`;
-            } else if (/\b(?:quick|small|minor|trivial|simple|one-line)[- ]?(?:fix|bug)\b|\bquick[- ]?fix\b/.test(lower)) {
-                scenarioFocus = `\n> **Recommended Pipeline Focus:** Pipeline 5 (Quick Fix)\n${focusSection("pipeline-5-quick-fix")}`;
-            } else if (/\b(debug\w*|troubleshoot\w*|bug|fix(?:ing|ed)?)\b/.test(lower)) {
-                scenarioFocus = `\n> **Recommended Pipeline Focus:** Pipeline 2 (Structured Debugging & Troubleshooting)\n${focusSection("pipeline-2-structured-troubleshooting-multi-failure-debugging")}`;
-            } else if (/\b(refactor\w*|migrat\w*|upgrad\w*)/.test(lower)) {
-                scenarioFocus = `\n> **Recommended Pipeline Focus:** Pipeline 3 (Large Refactoring & System Migration)\n${focusSection("pipeline-3-large-refactoring-system-migration")}`;
-            } else if (/\b(legacy|safety)\b/.test(lower)) {
-                scenarioFocus = `\n> **Recommended Pipeline Focus:** Pipeline 4 (Legacy Codebase Safety Net)\n${focusSection("pipeline-4-legacy-codebase-safety-net")}`;
-            } else if (/\b(feature|new)\b|\b\w*build\w*\b/.test(lower)) {
-                scenarioFocus = `\n> **Recommended Pipeline Focus:** Pipeline 1 (New Feature Development)\n${focusSection("pipeline-1-end-to-end-feature-development")}`;
+            const route = routeScenario(rawScenario);
+            if (route) {
+                // Only a routed pipeline gets its full chain inline; a recipe or no route keeps the full list.
+                pipelineListFocus = route.kind === "pipeline" ? route.slug : undefined;
+                const heading = route.kind === "recipe" ? "Recommended Recipe Focus" : "Recommended Pipeline Focus";
+                scenarioFocus = `\n> **${heading}:** ${route.label}\n> Read just this part: \`${guideSectionUri(route.slug)}\`\n`;
+            } else {
+                // Say so instead of silently recommending nothing, so the caller picks from the list below.
+                scenarioFocus = "\n> No pipeline was auto-selected for this scenario. Pick the lightest one below that covers the task's risk.\n";
             }
         }
 
@@ -1283,22 +1272,9 @@ ${scenario}${scenarioFocus}
 
 The canonical published guide is available as the MCP resource \`${COMPOSITIONS_GUIDE_URI}\`. To save context, read one part instead: \`${COMPOSITIONS_GUIDE_INDEX_URI}\` lists the sections, and \`${COMPOSITIONS_GUIDE_URI}/<section>\` returns just that pipeline, recipe, or table.
 
-1. **New Feature Development:**
-   \`brainstorming\` ➔ \`writing-plans\` ➔ \`using-git-worktrees\` ➔ \`subagent-driven-development\` (TDD) ➔ \`verification-before-completion\` ➔ \`requesting-code-review\` ➔ \`finishing-a-development-branch\`
+${renderPipelineList(pipelineListFocus)}
 
-2. **Structured Debugging & Multi-failure Troubleshooting:**
-   \`systematic-debugging\` ➔ \`using-git-worktrees\` ➔ \`dispatching-parallel-agents\` ➔ \`test-driven-development\` ➔ \`verification-before-completion\` ➔ \`requesting-code-review\` ➔ \`finishing-a-development-branch\`
-
-3. **Large Refactoring & System Migration:**
-   \`brainstorming\` ➔ \`writing-plans\` (skeleton-first) ➔ \`using-git-worktrees\` ➔ \`test-driven-development\` (characterization tests first) ➔ \`subagent-driven-development\` ➔ \`verification-before-completion\` ➔ \`requesting-code-review\` ➔ \`finishing-a-development-branch\`
-
-4. **Legacy Codebase Safety Net:**
-   \`brainstorming\` ➔ \`writing-plans\` ➔ \`using-git-worktrees\` ➔ \`test-driven-development\` (characterization tests) ➔ \`systematic-debugging\` ➔ \`verification-before-completion\` ➔ \`requesting-code-review\` ➔ \`finishing-a-development-branch\`
-
-5. **Quick Fix (single reproducible bug in a known area):**
-   \`systematic-debugging\` ➔ \`test-driven-development\` ➔ \`verification-before-completion\` (loop back to debugging on regression; escalate to Pipeline 2 if the root cause stays unknown or three fixes fail)
-
-Scenario recipes (lighter variants; details in the guide resource): Performance Optimization, Review Feedback Response, Dependency or Runtime Upgrade, Production Hotfix, Spike / Prototype, Resume Interrupted Work, plus recipes for frontend/UI, data/ML, infra/config, security fixes, docs/research, and skill authoring.
+${RECIPES_LINE}
 
 Pick the lightest pipeline or recipe that covers the risk; the full size-based decision table is in the guide resource.
 
@@ -1339,7 +1315,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             },
             {
                 name: "read_skill",
-                description: "Read the full content of a Superpowers skill by name. The skill content contains instructions, checklists, and patterns to follow. Read a skill before attempting the task it covers.",
+                description: "Read a Superpowers skill by name. The skill content contains instructions, checklists, and patterns to follow. Read a skill before attempting the task it covers. Large skills can be loaded piecemeal: call with section=\"outline\" first, then load only the sections the current step needs.",
                 inputSchema: {
                     type: "object",
                     properties: {
@@ -1351,6 +1327,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
                             type: "string",
                             description:
                                 'Optional. Name of one of the skill\'s reference documents (the "references/<name>.md" files a skill points to), e.g. "fix-loop". The skill body lists which references exist. Omit to read the skill itself.',
+                        },
+                        section: {
+                            type: "string",
+                            description:
+                                'Optional. Load only part of the skill to save tokens: "outline" returns the section list with sizes; a section slug from the outline (or several, comma-separated, e.g. "the-process,red-flags") returns just those sections. Omit to read the whole skill.',
                         },
                     },
                     required: ["skill_name"],
@@ -1387,6 +1368,7 @@ function escapeListMarkdown(value: string): string {
 interface ReadSkillArguments {
     skill_name?: unknown;
     reference?: unknown;
+    section?: unknown;
 }
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
@@ -1463,6 +1445,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             throw new McpError(ErrorCode.InvalidParams, "reference is too long");
         }
 
+        if (referenceName !== "" && typeof readArgs?.section === "string" && readArgs.section.trim() !== "") {
+            throw new McpError(ErrorCode.InvalidParams, "Use either reference or section, not both.");
+        }
+
         try {
             if (referenceName !== "") {
                 // The client string never builds a path: it must match the strict
@@ -1505,6 +1491,40 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                         {
                             type: "text",
                             text: `# Skill: ${skill.name} — reference: ${referenceName}\n\n${truncateSkillBodyForClient(referenceBody)}`,
+                        },
+                    ],
+                };
+            }
+
+            const rawSection = readArgs?.section;
+            if (rawSection !== undefined && rawSection !== null && typeof rawSection !== "string") {
+                throw new McpError(ErrorCode.InvalidParams, "section must be a string");
+            }
+            const sectionSelector = typeof rawSection === "string" ? rawSection.trim() : "";
+            if (sectionSelector.length > MAX_SKILL_NAME_LENGTH * 4) {
+                throw new McpError(ErrorCode.InvalidParams, "section is too long");
+            }
+            if (sectionSelector !== "") {
+                const fullBody = await readSkillContentForClient(skill.skillPath);
+                const sections = parseSkillSections(fullBody);
+                if (sectionSelector.toLowerCase() === "outline") {
+                    return {
+                        content: [{ type: "text", text: await withReferenceIndex(skill.name, skill.skillPath, renderSkillOutline(skill.name, sections, fullBody.length)) }],
+                    };
+                }
+                const { found, missing } = selectSkillSections(sections, sectionSelector);
+                if (missing.length > 0) {
+                    throw new McpError(
+                        ErrorCode.InvalidParams,
+                        `Skill "${clipForEcho(skill.name)}" has no section ${missing.map((m) => `"${clipForEcho(m)}"`).join(", ")}. ` +
+                            `Available sections: ${sections.map((s) => s.slug).join(", ")}. Use section "outline" to see sizes.`
+                    );
+                }
+                return {
+                    content: [
+                        {
+                            type: "text",
+                            text: `# Skill: ${skill.name} — section: ${found.map((s) => s.slug).join(", ")}\n\n${truncateSkillBodyForClient(found.map((s) => s.body).join("\n\n"))}`,
                         },
                     ],
                 };

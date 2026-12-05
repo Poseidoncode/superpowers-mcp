@@ -111,6 +111,36 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
 - **Initial Assessment**: Within 7 days
 - **Fix Released**: Within 30 days (depending on severity)
 
+## Unreleased — Section-wise Skill Reads, Dot-Graph Stripping & Scenario Routing (2026-12-05)
+
+> **Scope and status:** review of the changes on `main` since v6.6.0 only (new `read_skill` parameter, served-body
+> filter, routing table, one rewritten skill). **Not** a full-project security audit; no soak, cross-platform or
+> penetration testing was done, and `pwsh` was not available, so `tests/powershell/*` were not run. No
+> vulnerability in shipped runtime code was found or fixed in this change.
+
+- **New: `read_skill` `section` parameter.** The value is split on commas and compared with section slugs and
+  titles parsed from the skill body already in memory (`src/skill-sections.ts`); it is never used to build a file
+  path. Unknown names return `InvalidParams` that lists only valid slugs. Non-string values are rejected, and
+  `section` together with `reference` is rejected, so it cannot widen what `reference` reads. Skill bodies keep
+  the existing 20,000-character limit and the same no-follow, root-bounded reader.
+- **New: served skill text is filtered.** `stripDotGraphs()` in `src/server.ts` removes fenced `dot` blocks that
+  start with `graph`/`digraph`/`strict` before the body is returned. It changes what the client sees, not the
+  files on disk, and it is not a sanitiser: it does not remove other content from a trusted `SKILLS_PATH`.
+  The pattern is anchored to the fence and was timed on 1 MB inputs (linear); the ReDoS-prone guide regex removed
+  in 794d4c0 is unrelated.
+- **New: scenario routing is regex matching on caller text** (`src/scenario-routing.ts`). It only selects which
+  fixed, packaged guide section to describe; the text is never executed or used as a path. The scenario string
+  is still embedded in the returned prompt as before, so a hostile scenario is prompt text, not a code path.
+  Routing was timed on 1 MB inputs of repeated characters and keywords (6 to 14 ms); other pathological inputs
+  were not tried.
+- **Changed: `using-superpowers` guidance.** The "1% chance, invoke first" rule is replaced by three tiers.
+  This is behavioural guidance for the agent, not an enforcement mechanism. It means an agent may now answer a
+  trivial task without loading any skill; skills that act as safety gates (`verification-before-completion`,
+  `security-review`) are still reached through the pipelines. The file now differs from upstream, so
+  `upstream-drift` will flag it; re-review it when syncing.
+- **Observed, accepted:** the cross-process config-update race and the unpaginated `resources/list` described under
+  v6.5.1 are unchanged.
+
 ## v6.6.0 — Startup Compile Cache, Guide Section Resources, security-review Skill & Dev Dependency Bump (2026-12-03)
 
 > **Scope and status:** review of the changes since v6.5.1 only (launcher, guide section parsing and the new

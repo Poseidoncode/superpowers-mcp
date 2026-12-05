@@ -67,7 +67,7 @@
 
 ## 4. 다섯 가지 표준 워크플로 파이프라인 (Five Standard Workflow Pipelines)
 
-**진입점:** 모든 파이프라인은 `using-superpowers` 아래에서 동작하며, `session-start` prompt가 이를 주입합니다. 응답하거나 행동하기 전에 적용할 스킬이 있는지 확인하라는 규칙입니다. 즉 파이프라인은 기억이 아니라 이 규칙으로 선택됩니다. 아래 다이어그램은 순조로울 때의 흐름입니다. 게이트가 실패하면 이 절 끝의 "실패 루프(Failure Loops)"를 따르세요.
+**진입점:** 모든 파이프라인은 `using-superpowers` 아래에서 동작하며, `session-start` prompt가 이를 주입합니다. 먼저 작업을 분류합니다(직접 답변, 스킬 하나 로드, 파이프라인 실행. 애매하면 상위 단계). 즉 파이프라인은 기억이 아니라 이 규칙으로 선택됩니다. 아래 다이어그램은 순조로울 때의 흐름입니다. 게이트가 실패하면 이 절 끝의 "실패 루프(Failure Loops)"를 따르세요.
 
 ### Pipeline 1: 엔드투엔드 기능 개발 (Feature Development Pipeline)
 **적합한 경우:** 새 기능, 큰 모듈, 핵심 서브시스템 강화.
@@ -257,7 +257,7 @@ flowchart LR
 ### 컨트롤러에서 서브에이전트로의 파견 프로토콜
 컨트롤러 에이전트가 작업을 위한 서브에이전트를 파견할 때:
 1. 컨트롤러는 계획의 작업에 지정된 `Recommended Skill`을 읽습니다.
-2. 컨트롤러는 서브에이전트에게 `read_skill(skill_name)`으로 그 스킬을 불러오라고 지시합니다.
+2. 컨트롤러는 서브에이전트에게 `read_skill(skill_name)`으로 그 스킬을 불러오라고 지시합니다(필요한 섹션만 불러오려면 먼저 `section: "outline"`을 지정합니다).
 3. 서브에이전트는 그 스킬의 엄격한 방법론(예: Red-Green-Refactor)에 따라 작업을 수행합니다.
 
 ---
@@ -270,7 +270,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **`feature-pipeline`** | 필수 `feature_name`, 선택 `requirements` | 엔드투엔드 기능 개발을 시작하는 대화형 런처. |
 | **`structured-debug`** | `issue_description`, `failing_tests` | 체계적 디버깅과 선택적 멀티 에이전트 조사를 시작하는 대화형 런처. |
-| **`skill-composition`** | `scenario` | 기능, 디버깅, 리팩터링, 레거시 작업에 맞는 스킬 구성을 동적으로 추천합니다. |
+| **`skill-composition`** | `scenario` | 기능, 디버깅, 리팩터링, 레거시 작업에 맞는 스킬 구성을 동적으로 추천합니다. 시나리오 문장은 영어, 중국어, 일본어, 한국어, 스페인어, 포르투갈어로 쓸 수 있습니다. 일치하는 항목이 없으면 prompt가 그렇게 알리고 모든 파이프라인을 나열합니다. |
 | **`session-start`** | - | Superpowers 기본 컨텍스트와 스킬 호출 규칙을 주입합니다. |
 | **`sdd-implementer`** | `brief_file`, `task_name`, ... | SDD 작업 구현 서브에이전트 prompt 템플릿. |
 | **`sdd-task-reviewer`** | `brief_file`, `report_file`, `review_file`, ... | SDD 작업별 명세·품질 리뷰어 prompt 템플릿. |

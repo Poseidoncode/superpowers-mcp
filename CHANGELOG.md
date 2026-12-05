@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Lower token cost per task and more predictable skill selection: section-wise skill loading, server-side
+removal of Graphviz flowcharts, a triage entry point instead of the "1% rule", multilingual scenario
+routing and a single source for the pipeline list. Skill content other than `using-superpowers` is unchanged.
+
+### Added
+
+- **`read_skill` `section` parameter**: `section: "outline"` returns the skill's `##` sections with their sizes
+  (for example `brainstorming`: about 1 KB instead of about 17 KB); `section: "<slug>[,<slug>…]"` returns only
+  those sections, matched by slug or exact heading. Unknown names return an error that lists the valid slugs,
+  and `section` together with `reference` is rejected. Implemented in the new `src/skill-sections.ts`.
+- **Token budget test** (`tests/token_budget_test.js`): fails if a served skill exceeds 20,000 characters or the
+  full feature pipeline load (about 82.9k characters, roughly 20.7k tokens) exceeds 92,000 characters.
+- **Scenario routing table** (`src/scenario-routing.ts`): the `skill-composition` prompt now matches the
+  scenario against an ordered rule table that understands English, Chinese, Japanese, Korean, Spanish and
+  Portuguese keywords. When nothing matches, the prompt says so and lists all pipelines instead of silently
+  picking one. Covered by `tests/scenario_routing_test.js`.
+- **Pipeline catalog** (`src/pipeline-catalog.ts`): one definition of the five pipelines used by the prompt.
+  With a routed scenario the prompt expands only the matching chain. `tests/pipeline_catalog_test.js` checks
+  that every skill and guide section it names exists.
+
+### Changed
+
+- **Graphviz `dot` flowcharts are stripped from served skills** (`read_skill`, `skill://` resources and the
+  session-start prompt), about 13 KB across five skills; the prose around them already describes the steps. The
+  intentional anti-pattern example in `writing-skills` is kept. Files on disk are unchanged.
+- **`using-superpowers` uses three tiers** (answer directly, one skill, a pipeline) instead of "invoke a skill if
+  there is even a 1% chance it applies, before clarifying questions", and no longer repeats the three pipeline
+  chains. This file now differs from upstream `obra/superpowers`, so `scripts/upstream-drift.js --fetch` will
+  report drift for it.
+- **Docs**: `docs/skill-compositions.md` and its six translations (es, hi, ja, ko, pt-BR, zh-TW) describe the
+  triage entry point, `section: "outline"` and multilingual scenarios. The translations of these three lines
+  have not been reviewed by native speakers.
+- **README and SECURITY**: all seven READMEs list these changes under Recent Updates; `SECURITY.md` has a
+  matching section.
+- **`CHANGELOG.md`**: removed links to test report files deleted in 9cf7aa7.
+
 ## [6.6.0] - 2026-12-03
 
 Skill-composition guide expansion (Quick Fix pipeline, scenario recipes, failure loops, per-section guide
@@ -824,7 +860,7 @@ Adopted the newest post-v6.3.0 upstream skill, script and git-safety refinements
 ### Testing & Verification
 - **Full Regression Test Suite**:
   - 85 core unit and end-to-end integration tests with 174 regression assertions passing at 100% across all test suites (`edge_cases_test.js`, `run_test.js`, `brainstorm_server_test.js`, `prompts_compositions_test.js`, and `setup_test.js` with 33 passed tests).
-  - Updated [`SECURITY.md`](SECURITY.md), [`tests/code_review_report.md`](tests/code_review_report.md), and [`tests/performance_optimization_report.md`](tests/performance_optimization_report.md).
+  - Updated [`SECURITY.md`](SECURITY.md), `tests/code_review_report.md`, and `tests/performance_optimization_report.md`.
 
 ## [6.3.5] - 2026-09-05
 
@@ -853,7 +889,7 @@ Adopted the newest post-v6.3.0 upstream skill, script and git-safety refinements
   - Expanded setup regression tests from 21 to 32 tests (100% pass rate), adding end-to-end sandbox creation, aliases, co-existence, and update assertions for Copilot Insiders, Claude Desktop, Kimi Work, and Hermes Desktop.
 - **Multilingual Documentation Alignment**:
   - Synchronized supported harness directories and one-click commands across all 4 localized READMEs ([`README.md`](README.md), [`README.zh-TW.md`](README.zh-TW.md), [`README.ja.md`](README.ja.md), [`README.ko.md`](README.ko.md)).
-  - Cleaned up obsolete metric residues in [`tests/global_setup_verification.md`](tests/global_setup_verification.md).
+  - Cleaned up obsolete metric residues in `tests/global_setup_verification.md`.
 
 ## [6.3.4] - 2026-09-05
 
@@ -937,7 +973,7 @@ Adopted the newest post-v6.3.0 upstream skill, script and git-safety refinements
   - Confirmed 0 secrets, 0 world-writable files, and 0 dangerous dynamic code evaluations (`eval`, `new Function`, `innerHTML`).
 - **All Test Suites Passing (100% PASS)**:
   - Validated all 5 test suites (`tests/edge_cases_test.js`, `tests/run_test.js`, `tests/brainstorm_server_test.js`, `tests/prompts_compositions_test.js`, and `tests/setup_test.js`).
-  - Updated [`SECURITY.md`](SECURITY.md) and [`tests/security_audit_report.md`](tests/security_audit_report.md) with the v6.3.4 security status matrix and audit findings.
+  - Updated [`SECURITY.md`](SECURITY.md) and `tests/security_audit_report.md` with the v6.3.4 security status matrix and audit findings.
 
 
 ## [6.3.3] - 2026-08-29

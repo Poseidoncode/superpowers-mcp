@@ -67,7 +67,7 @@
 
 ## 4. 五大標準工作流流水線 (Five Standard Workflow Pipelines)
 
-**入口：** 每條流水線都置於 `using-superpowers` 之下，該技能由 `session-start` prompt 注入。它規定在任何回應或動作之前，先檢查是否有適用的技能，所以流水線是依這條規則選出，而不是靠記憶。下列流程圖是順利的情況；當某個閘門失敗時，請使用本節結尾的「失敗回圈 (Failure Loops)」。
+**入口：** 每條流水線都置於 `using-superpowers` 之下，該技能由 `session-start` prompt 注入。它會先為每項任務分級（直接回答、載入單一技能，或執行流水線；拿不準時取較高一級），所以流水線是依這條規則選出，而不是靠記憶。下列流程圖是順利的情況；當某個閘門失敗時，請使用本節結尾的「失敗回圈 (Failure Loops)」。
 
 ### Pipeline 1: 端到端新功能開發 (Feature Development Pipeline)
 **適用於：** 開發新功能、重大模組或核心子系統的強化。
@@ -257,7 +257,7 @@ flowchart LR
 ### 主 Agent 與 Subagent 調度協議
 當主 Agent 派發任務 Subagent 時：
 1. 主 Agent 讀取計畫任務中指定的 `Recommended Skill`。
-2. 主 Agent 在指示中要求 Subagent 透過 `read_skill(skill_name)` 載入該技能。
+2. 主 Agent 在指示中要求 Subagent 透過 `read_skill(skill_name)` 載入該技能（需要時先傳入 `section: "outline"`，只載入任務所需的段落）。
 3. Subagent 嚴格按照該技能的方法（例如 Red-Green-Refactor）執行任務。
 
 ---
@@ -270,7 +270,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **`feature-pipeline`** | 必填 `feature_name`、選填 `requirements` | 啟動互動式端到端新功能開發流程。 |
 | **`structured-debug`** | `issue_description`, `failing_tests` | 啟動互動式結構化除錯流程；主機支援時可平行驗證假說。 |
-| **`skill-composition`** | `scenario` | 針對功能、除錯、重構或舊系統任務動態推薦技能組合。 |
+| **`skill-composition`** | `scenario` | 針對功能、除錯、重構或舊系統任務動態推薦技能組合。情境文字可以用英文、中文、日文、韓文、西班牙文或葡萄牙文撰寫；若沒有任何規則符合，prompt 會明說並列出所有流水線。 |
 | **`session-start`** | - | 注入 Superpowers 基礎環境與技能使用守則。 |
 | **`sdd-implementer`** | `brief_file`, `task_name`, ... | SDD 任務實作子代理 Prompt 範本。 |
 | **`sdd-task-reviewer`** | `brief_file`, `report_file`, `review_file`, ... | SDD 單一任務規格與品質審查子代理 Prompt 範本。 |

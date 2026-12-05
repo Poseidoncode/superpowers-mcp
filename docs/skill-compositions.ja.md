@@ -67,7 +67,7 @@
 
 ## 4. 5 つの標準ワークフローパイプライン (Five Standard Workflow Pipelines)
 
-**入口：** すべてのパイプラインは `using-superpowers` の下にあり、`session-start` prompt がこれを注入します。応答や操作の前に適用できるスキルがないか確認する、というルールです。つまりパイプラインは記憶ではなくこのルールで選ばれます。以下の図は順調なときの流れです。ゲートが失敗したら、この節の最後にある「失敗時のループ (Failure Loops)」を使ってください。
+**入口：** すべてのパイプラインは `using-superpowers` の下にあり、`session-start` prompt がこれを注入します。まずタスクを振り分けます（直接答える、スキルを 1 つ読み込む、パイプラインを実行する。迷ったら上位の段階）。つまりパイプラインは記憶ではなくこのルールで選ばれます。以下の図は順調なときの流れです。ゲートが失敗したら、この節の最後にある「失敗時のループ (Failure Loops)」を使ってください。
 
 ### Pipeline 1: エンドツーエンドの機能開発 (Feature Development Pipeline)
 **向いている場面：** 新機能、大きなモジュール、中核サブシステムの強化。
@@ -257,7 +257,7 @@ flowchart LR
 ### コントローラーからサブエージェントへの派遣プロトコル
 コントローラーエージェントがタスクのサブエージェントを派遣するとき：
 1. コントローラーは計画のタスクに指定された `Recommended Skill` を読みます。
-2. コントローラーは、そのスキルを `read_skill(skill_name)` で読み込むよう、サブエージェントに指示します。
+2. コントローラーは、そのスキルを `read_skill(skill_name)` で読み込むよう、サブエージェントに指示します（必要なセクションだけ読み込むには、先に `section: "outline"` を指定します）。
 3. サブエージェントはそのスキルの厳格な方法論（たとえば Red-Green-Refactor）に従ってタスクを実行します。
 
 ---
@@ -270,7 +270,7 @@ flowchart LR
 | :--- | :--- | :--- |
 | **`feature-pipeline`** | 必須 `feature_name`、任意 `requirements` | エンドツーエンドの機能開発を始める対話型ランチャー。 |
 | **`structured-debug`** | `issue_description`, `failing_tests` | 体系的デバッグと、任意のマルチエージェント調査を始める対話型ランチャー。 |
-| **`skill-composition`** | `scenario` | 機能、デバッグ、リファクタリング、レガシーの各タスクに合うスキル構成を動的に推奨します。 |
+| **`skill-composition`** | `scenario` | 機能、デバッグ、リファクタリング、レガシーの各タスクに合うスキル構成を動的に推奨します。シナリオの文は英語・中国語・日本語・韓国語・スペイン語・ポルトガル語で書けます。一致するものがない場合、prompt はその旨を示し、すべてのパイプラインを列挙します。 |
 | **`session-start`** | - | Superpowers の基礎コンテキストとスキル呼び出しルールを注入します。 |
 | **`sdd-implementer`** | `brief_file`, `task_name`, ... | SDD タスク実装サブエージェントの prompt テンプレート。 |
 | **`sdd-task-reviewer`** | `brief_file`, `report_file`, `review_file`, ... | SDD のタスクごとの仕様・品質レビュアー prompt テンプレート。 |

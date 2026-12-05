@@ -1,6 +1,6 @@
 ---
 name: using-superpowers
-description: Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions
+description: Use when starting any conversation - triages the task (answer directly, one skill, or full pipeline) and establishes how to find and load skills
 ---
 
 <SUBAGENT-STOP>
@@ -8,16 +8,22 @@ If you were dispatched as a subagent to execute a specific task, ignore this ski
 </SUBAGENT-STOP>
 
 <EXTREMELY-IMPORTANT>
-If you think there is even a 1% chance a skill might apply to what you are doing, you ABSOLUTELY MUST invoke the skill.
-
-IF A SKILL APPLIES TO YOUR TASK, YOU DO NOT HAVE A CHOICE. YOU MUST USE IT.
-
-This is not negotiable. You cannot rationalize your way out of this.
+If a skill clearly applies to a non-trivial task, you ABSOLUTELY MUST invoke it and follow it. You cannot rationalize your way out of this. "Non-trivial" is decided by the Triage below, not by how confident you feel.
 </EXTREMELY-IMPORTANT>
+
+## Triage (do this first, it costs one sentence)
+
+| Tier | Task looks like | Do this |
+|------|-----------------|---------|
+| **0 — answer directly** | A question about code or concepts; an explicit one-step edit (typo, rename, one-line change, a command the user spelled out); a step inside a skill you are already following | No skill. Answer or act. |
+| **1 — one skill** | A bounded task with a matching skill (a bug, a test to add, a review to request, a branch to finish) | Invoke that skill. Load the outline first (`read_skill` with section "outline") and read only the sections the current step needs. |
+| **2 — pipeline** | New feature, multi-file change, refactor, or anything where you would otherwise start designing | Brainstorming first, then the matching pipeline below. Load each skill when its stage starts, not all up front. |
+
+When unsure between two tiers, take the higher one. Never reload a skill you already loaded in this conversation unless the context was compacted since.
 
 ## The Rule
 
-**Invoke relevant or requested skills BEFORE any response or action** — including clarifying questions, exploring the codebase, or checking files. If it turns out wrong for the situation, you don't have to use it.
+For Tier 1 and 2, **invoke the skill BEFORE acting** — before exploring the codebase or editing files. A clarifying question needed to pick the tier or skill may come first; the skill's own questions come after. If it turns out wrong for the situation, you don't have to use it.
 
 **Before entering plan mode:** if you haven't already brainstormed, invoke the brainstorming skill first.
 
@@ -32,11 +38,7 @@ When multiple skills apply, process skills come first — they set the approach,
 
 ## Skill Compositions & Pipelines
 
-Complex engineering workflows chain multiple skills end-to-end. The complete published guide is available from the MCP resource `guide://superpowers/skill-compositions`:
-
-- **Feature Pipeline:** `brainstorming` → `writing-plans` → `using-git-worktrees` → `subagent-driven-development` (with `test-driven-development`) → `verification-before-completion` → `requesting-code-review` → `finishing-a-development-branch`
-- **Troubleshooting Pipeline:** `systematic-debugging` → `using-git-worktrees` → `dispatching-parallel-agents` → `test-driven-development` → `verification-before-completion` → `requesting-code-review`
-- **Refactoring Pipeline:** `brainstorming` → `writing-plans` (skeleton-first) → `using-git-worktrees` → `subagent-driven-development` → `verification-before-completion` → `requesting-code-review`
+Complex engineering workflows chain multiple skills end-to-end. Do not guess the chain: get it from the `skill-composition` prompt (pass a `scenario`; it returns the matching pipeline) or read one section of the MCP resource `guide://superpowers/skill-compositions` (`/index` lists them). Rough mapping: new feature → Feature Pipeline; bug → Troubleshooting Pipeline; restructuring → Refactoring Pipeline.
 
 
 ## Red Flags
@@ -45,15 +47,15 @@ These thoughts mean STOP—you're rationalizing:
 
 | Thought | Reality |
 |---------|---------|
-| "This is just a simple question" | Questions are tasks. Check for skills. |
-| "I need more context first" | Skill check comes BEFORE clarifying questions. |
+| "This is a Tier 0 question, but it will change code" | Then it is not Tier 0. Re-triage. |
+| "I need more context first" | Reading code is action. For Tier 1-2, invoke the skill first; it tells you what to look at. |
 | "Let me explore the codebase first" | Skills tell you HOW to explore. Check first. |
 | "I can check git/files quickly" | Files lack conversation context. Check for skills. |
 | "Let me gather information first" | Skills tell you HOW to gather information. |
-| "This doesn't need a formal skill" | If a skill exists, use it. |
+| "This doesn't need a formal skill" | Re-check the Triage table. If it is Tier 1-2, it does. |
 | "I remember this skill" | Skills evolve. Read current version. |
-| "This doesn't count as a task" | Action = task. Check for skills. |
-| "The skill is overkill" | Simple things become complex. Use it. |
+| "This doesn't count as a task" | Edits beyond one explicit step are Tier 1-2. |
+| "The skill is overkill" | Only Tier 0 is exempt. If you are guessing, take the higher tier. |
 | "I'll just do this one thing first" | Check BEFORE doing anything. |
 | "This feels productive" | Undisciplined action wastes time. Skills prevent this. |
 | "I know what that means" | Knowing the concept ≠ using the skill. Invoke it. |

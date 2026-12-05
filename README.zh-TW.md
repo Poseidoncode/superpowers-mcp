@@ -184,6 +184,15 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 最近更新
 
+### 未發布（main）
+
+- **每項任務使用更少上下文**：提供技能時會移除 Graphviz `dot` 流程圖（約 13 KB）。完整功能開發流水線現在約載入 8.29 萬字元（約 2.07 萬 token），並由新的 token 預算測試把關。
+- **只載入技能的一部分**：`read_skill` 新增 `section` 參數。用 `section: "outline"` 列出技能的各段落與大小（brainstorming：約 1 KB，原本約 17 KB），再只要求需要的段落。
+- **以分級取代「1% 規則」**：`using-superpowers` 改為三級（直接回答、單一技能、流水線），簡單任務不再載入技能。
+- **六種語言的情境路由**：`skill-composition` prompt 可辨識英、中、日、韓、西、葡語情境；沒有符合時會明說，而不是亂猜。
+- **流水線清單單一來源**：prompt 只展開被路由到的流水線；`using-superpowers` 不再重複各條技能鏈。
+- 範圍與限制請見 [SECURITY.md](SECURITY.md)。
+
 ### v6.6.0（最新版）
 
 - **新技能 `security-review`**（共 16 個技能）：檢查自己的應用、API、前端或開發環境是否有資安問題。盤點入口點、執行現有的依賴、機密與 git 歷史掃描，把每項發現標為已確認或疑似，並說明哪些有檢查、哪些沒有。它不會說「安全」，屬於程式碼審查而非滲透測試。並新增 Security Review 情境配方。

@@ -67,7 +67,7 @@ Al combinar skills, respeta siempre estos cinco mecanismos de seguridad:
 
 ## 4. Cinco pipelines de flujo de trabajo estándar (Five Standard Workflow Pipelines)
 
-**Punto de entrada:** todos los pipelines operan bajo `using-superpowers`, que inyecta el prompt `session-start`: antes de responder o actuar, comprueba si algún skill aplica. Así que los pipelines se eligen con esta regla, no de memoria. Los diagramas muestran el camino feliz; cuando falle una puerta, sigue "Bucles de fallo (Failure Loops)" al final de esta sección.
+**Punto de entrada:** todos los pipelines operan bajo `using-superpowers`, que inyecta el prompt `session-start`: clasifica primero cada tarea (responder directamente, cargar un skill o ejecutar un pipeline; ante la duda, el nivel superior). Así que los pipelines se eligen con esta regla, no de memoria. Los diagramas muestran el camino feliz; cuando falle una puerta, sigue "Bucles de fallo (Failure Loops)" al final de esta sección.
 
 ### Pipeline 1: Desarrollo de funcionalidades de extremo a extremo (Feature Development Pipeline)
 **Ideal para:** funcionalidades nuevas, módulos grandes, mejoras de subsistemas centrales.
@@ -257,7 +257,7 @@ Los planes producidos por `writing-plans` especifican un skill recomendado por t
 ### Protocolo de despacho del controlador al subagente
 Cuando un agente controlador despacha un subagente para una tarea:
 1. El controlador lee el `Recommended Skill` indicado en la tarea del plan.
-2. El controlador ordena al subagente que cargue ese skill con `read_skill(skill_name)`.
+2. El controlador ordena al subagente que cargue ese skill con `read_skill(skill_name)` (pasa antes `section: "outline"` para cargar solo las secciones necesarias).
 3. El subagente ejecuta la tarea siguiendo la metodología estricta de ese skill (por ejemplo, Red-Green-Refactor).
 
 ---
@@ -270,7 +270,7 @@ Cuando un agente controlador despacha un subagente para una tarea:
 | :--- | :--- | :--- |
 | **`feature-pipeline`** | `feature_name` obligatorio, `requirements` opcional | Lanzador interactivo para iniciar el desarrollo de una funcionalidad de extremo a extremo. |
 | **`structured-debug`** | `issue_description`, `failing_tests` | Lanzador interactivo para iniciar la depuración sistemática y, opcionalmente, una investigación multiagente. |
-| **`skill-composition`** | `scenario` | Recomienda dinámicamente la composición de skills adecuada para tareas de funcionalidades, depuración, refactor y código heredado. |
+| **`skill-composition`** | `scenario` | Recomienda dinámicamente la composición de skills adecuada para tareas de funcionalidades, depuración, refactor y código heredado. El texto del escenario puede estar en inglés, chino, japonés, coreano, español o portugués; si nada coincide, el prompt lo indica y lista todos los pipelines. |
 | **`session-start`** | - | Inyecta el contexto base de Superpowers y las reglas de invocación de skills. |
 | **`sdd-implementer`** | `brief_file`, `task_name`, ... | Plantilla de prompt para el subagente implementador de tareas SDD. |
 | **`sdd-task-reviewer`** | `brief_file`, `report_file`, `review_file`, ... | Plantilla de prompt del revisor de especificación y calidad por tarea en SDD. |

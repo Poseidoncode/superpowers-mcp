@@ -185,6 +185,15 @@ To help you choose the right skill, we have structured all 16 skills across the 
 
 ## 🆕 Recent Updates
 
+### Unreleased (main)
+
+- **Less context per task**: Graphviz `dot` flowcharts are stripped from served skills (about 13 KB). The full feature pipeline now loads about 82.9k characters (roughly 20.7k tokens), guarded by a new token-budget test.
+- **Load part of a skill**: `read_skill` accepts `section`. Use `section: "outline"` to list a skill's sections with sizes (brainstorming: about 1 KB instead of about 17 KB), then request only the slugs you need.
+- **Triage instead of the "1% rule"**: `using-superpowers` now has three tiers (answer directly, one skill, a pipeline) so trivial tasks no longer load skills.
+- **Scenario routing in 6 languages**: the `skill-composition` prompt matches English, Chinese, Japanese, Korean, Spanish and Portuguese scenarios, and says so when nothing matches instead of guessing.
+- **One pipeline list**: the prompt expands only the routed pipeline; `using-superpowers` no longer repeats the chains.
+- See [SECURITY.md](SECURITY.md) for scope and limitations.
+
 ### v6.6.0 (Latest)
 
 - **New skill `security-review`** (16 skills total): review your own app, API, frontend or dev setup for security problems. It maps entry points, runs the dependency, secret and git-history scans that exist, verifies each finding as Confirmed or Suspected, and ends with what was and was not checked. It never says "secure"; it is a code review, not a pentest. Adds a Security Review scenario recipe.

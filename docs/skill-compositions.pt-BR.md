@@ -67,7 +67,7 @@ Ao combinar skills, respeite sempre estes cinco mecanismos de segurança:
 
 ## 4. Cinco pipelines de fluxo de trabalho padrão (Five Standard Workflow Pipelines)
 
-**Ponto de entrada:** todos os pipelines operam sob `using-superpowers`, que o prompt `session-start` injeta: antes de responder ou agir, verifique se algum skill se aplica. Ou seja, os pipelines são escolhidos por essa regra, não de memória. Os diagramas mostram o caminho feliz; quando um portão falhar, siga "Laços de falha (Failure Loops)" no fim desta seção.
+**Ponto de entrada:** todos os pipelines operam sob `using-superpowers`, que o prompt `session-start` injeta: classifica primeiro cada tarefa (responder diretamente, carregar um skill ou executar um pipeline; na dúvida, o nível mais alto). Ou seja, os pipelines são escolhidos por essa regra, não de memória. Os diagramas mostram o caminho feliz; quando um portão falhar, siga "Laços de falha (Failure Loops)" no fim desta seção.
 
 ### Pipeline 1: Desenvolvimento de funcionalidades de ponta a ponta (Feature Development Pipeline)
 **Ideal para:** funcionalidades novas, módulos grandes, melhorias de subsistemas centrais.
@@ -257,7 +257,7 @@ Os planos produzidos por `writing-plans` especificam um skill recomendado por ta
 ### Protocolo de despacho do controlador para o subagente
 Quando um agente controlador despacha um subagente para uma tarefa:
 1. O controlador lê o `Recommended Skill` indicado na tarefa do plano.
-2. O controlador instrui o subagente a carregar esse skill com `read_skill(skill_name)`.
+2. O controlador instrui o subagente a carregar esse skill com `read_skill(skill_name)` (passe antes `section: "outline"` para carregar só as seções necessárias).
 3. O subagente executa a tarefa seguindo a metodologia rigorosa desse skill (por exemplo, Red-Green-Refactor).
 
 ---
@@ -270,7 +270,7 @@ O `superpowers-mcp` oferece MCP prompts nativos prontos para uso nas suas IDEs (
 | :--- | :--- | :--- |
 | **`feature-pipeline`** | `feature_name` obrigatório, `requirements` opcional | Lançador interativo para iniciar o desenvolvimento de uma funcionalidade de ponta a ponta. |
 | **`structured-debug`** | `issue_description`, `failing_tests` | Lançador interativo para iniciar a depuração sistemática e, opcionalmente, uma investigação multiagente. |
-| **`skill-composition`** | `scenario` | Recomenda dinamicamente a composição de skills adequada para tarefas de funcionalidades, depuração, refatoração e código legado. |
+| **`skill-composition`** | `scenario` | Recomenda dinamicamente a composição de skills adequada para tarefas de funcionalidades, depuração, refatoração e código legado. O texto do cenário pode estar em inglês, chinês, japonês, coreano, espanhol ou português; se nada corresponder, o prompt avisa e lista todos os pipelines. |
 | **`session-start`** | - | Injeta o contexto base do Superpowers e as regras de invocação de skills. |
 | **`sdd-implementer`** | `brief_file`, `task_name`, ... | Modelo de prompt do subagente implementador de tarefas SDD. |
 | **`sdd-task-reviewer`** | `brief_file`, `report_file`, `review_file`, ... | Modelo de prompt do revisor de especificação e qualidade por tarefa no SDD. |
