@@ -431,7 +431,7 @@ Assertion census re-measured on this tree: **Node.js 238 + Bash 32 + PowerShell 
 
 ## v6.4.2 (2026-09-24) Code Review & Audit Remediation Notes
 
-> Security notes for the **v6.4.2** patch release (hardening that landed after v6.4.1). Audit findings archive: `.audit/` (server/pipelines, setup/skills, esbuild/scripts, tests).
+> Security notes for the **v6.4.2** patch release (hardening that landed after v6.4.1).
 
 - **Scope**: line-by-line code review of `src/server.ts`, `src/pipelines.ts`, `src/skills-manager.ts`, `src/setup-runner.ts`, `scripts/setup.js`, `scripts/copy-skills.js`, `scripts/upstream-drift.js`, `esbuild.js`, and the full test harness.
 - **Input-validation order fixed (URI / skill-name traversal)**: percent-decoding now happens **before** the `skill` allowlist regex runs; the decoded name is bounded to `[A-Za-z0-9._-]` with a length cap, so double-encoded traversal (`..%2f`, `%2e%2e%2f`), encoded NUL, and oversized names are rejected with `InvalidParams`. Unknown `call_tool` / `get_prompt` names now throw `InvalidParams` instead of `MethodNotFound`.
