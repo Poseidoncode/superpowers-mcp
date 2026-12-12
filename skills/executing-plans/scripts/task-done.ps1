@@ -51,7 +51,7 @@ $repoOutput = @(& (Join-Path $sdd "sdd-repo.ps1") "--with-commit")
 if ($LASTEXITCODE -ne 0 -or $repoOutput.Count -eq 0) { exit 2 }
 $repo = ([string]$repoOutput[0]).Trim()
 
-& git -C $repo rev-parse --verify --quiet "$base" >$null 2>&1
+& git -C $repo rev-parse --verify --quiet "${base}^{commit}" >$null 2>&1
 if ($LASTEXITCODE -ne 0) {
     [Console]::Error.WriteLine("bad BASE: $base")
     exit 2

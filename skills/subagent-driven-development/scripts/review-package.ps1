@@ -36,13 +36,13 @@ $repoOutput = @(& $repoHelper -C $workingDir "--with-commit")
 if ($LASTEXITCODE -ne 0 -or $repoOutput.Count -eq 0) { exit 2 }
 $repo = ([string]$repoOutput[0]).Trim()
 
-& git -C $repo rev-parse --verify --quiet "$base" *> $null
+& git -C $repo rev-parse --verify --quiet "${base}^{commit}" *> $null
 if ($LASTEXITCODE -ne 0) {
     [Console]::Error.WriteLine("bad BASE: $base")
     exit 2
 }
 
-& git -C $repo rev-parse --verify --quiet "$head" *> $null
+& git -C $repo rev-parse --verify --quiet "${head}^{commit}" *> $null
 if ($LASTEXITCODE -ne 0) {
     [Console]::Error.WriteLine("bad HEAD: $head")
     exit 2

@@ -430,8 +430,10 @@ async function runUpstreamSyncTests() {
         const diagnosing = readSkill("diagnosing-superpowers");
         const issue = readSkillFile("diagnosing-superpowers", "templates/issue.md");
         const issuesGuide = readSkillFile("diagnosing-superpowers", "references/github-issues.md");
-        expectContains(diagnosing, "Human-authored summary must be your");
-        expectContains(diagnosing, "Do not file\n   while that field is a placeholder");
+        // v7.1.0 condensed the SKILL.md step; the requirement lives in the
+        // approval gate, the template, and the comment path.
+        expectContains(diagnosing, "none with a placeholder summary");
+        expectContains(issuesGuide, "never a placeholder");
         expectContains(issue, "## Human-authored summary (required, under 200 words)");
         expectContains(issue, "ask them to trim rather\nthan editing their words");
         expectContains(issuesGuide, "template=bug_report.md");
@@ -461,6 +463,50 @@ async function runUpstreamSyncTests() {
         expectContains(readSkillFile("writing-plans", "skeleton-first-plans.md"), '"What a Step Contains"');
         assert.ok(!readSkillFile("writing-plans", "skeleton-first-plans.md").includes('"No Placeholders"'),
             "skeleton-first-plans must not point at the section upstream deleted");
+    });
+
+    // Test 20: upstream v7.1.0 — worktree, branch-guard and cleanup safety fixes.
+    check("21 (v7.1.0: scrub/injection, skill-authoring, review-ref fixes)", () => {
+        const redaction = readSkillFile("diagnosing-superpowers", "references/redaction-policy.md");
+        const issuesGuide = readSkillFile("diagnosing-superpowers", "references/github-issues.md");
+        const diagnosing = readSkill("diagnosing-superpowers");
+        expectContains(issuesGuide, "never include paths, repository or");
+        expectContains(issuesGuide, "[injected directive omitted]");
+        expectContains(redaction, "<BRANCH-n>");
+        expectContains(diagnosing, "Scrub any draft per");
+        const discovery = readSkillFile("writing-skills", "references/discovery.md");
+        expectContains(discovery, "Keep under 20,000 bytes");
+        const wp = readSkill("writing-plans");
+        assert.ok(!wp.includes("subagent-driven-development (recommended)"), "writing-plans header still marks SDD as recommended");
+        const dib = readSkillFile("systematic-debugging", "defense-in-depth.md");
+        expectContains(dib, "const prefix = tmpDir.endsWith(sep)");
+        const render = fs.readFileSync(path.join(SKILLS_DIR, "writing-skills", "render-graphs.js"), "utf8");
+        expectContains(render, "process.exit(1)");
+        const rcr = readSkill("requesting-code-review");
+        expectContains(rcr, "Executing a plan?");
+        const rp = fs.readFileSync(path.join(SKILLS_DIR, "subagent-driven-development", "scripts", "review-package"), "utf8");
+        expectContains(rp, '"${base}^{commit}"');
+    });
+
+    check("20 (v7.1.0: worktree/branch/cleanup safety)", () => {
+        const wt = readSkill("using-git-worktrees");
+        // zsh ties the array `path` to PATH; assigning it breaks command lookup.
+        assert.ok(!/^path=/m.test(wt), "worktree example must not assign to `path` (clobbers PATH in zsh)");
+        expectContains(wt, 'worktree_path="$LOCATION/$BRANCH_NAME"');
+        expectContains(wt, "poetry.lock");
+        assert.ok(!wt.includes("if [ -f pyproject.toml ]; then poetry install; fi"),
+            "poetry install must be gated on poetry.lock or [tool.poetry]");
+        for (const skill of ["executing-plans", "subagent-driven-development"]) {
+            expectContains(readSkill(skill), "references/branch-guard.md");
+            const guard = readSkillFile(skill, path.join("references", "branch-guard.md"));
+            expectContains(guard, "git branch --show-current");
+            expectContains(guard, "not consent to put it on main");
+        }
+        const fin = readSkill("finishing-a-development-branch");
+        expectContains(fin, "Never-committed files are not yours to delete");
+        expectContains(fin, "No answer means (d), leave the");
+        expectContains(fin, "git status --porcelain -uall");
+        expectContains(fin, ".superpowers/brainstorm");
     });
 
     if (failures.length > 0) {

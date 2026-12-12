@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`using-git-worktrees`**: the create-worktree example no longer assigns to `path` (in zsh that also changes `PATH`
+  and leaves the shell unable to find `git`); `poetry install` now runs only when `poetry.lock` or `[tool.poetry]` exists.
+  (Upstream obra/superpowers v7.1.0)
+- **`using-git-worktrees`**: records `START_HEAD` and verifies a natively created worktree contains it (`DIVERGED:`
+  stops for a decision); the ignore check uses the chosen directory and is skipped for external paths; multi-repo
+  plans get a matching worktree per repo.
+- **`systematic-debugging`**: `defense-in-depth.md` temp-dir guard no longer accepts sibling paths that merely share
+  the prefix; `condition-based-waiting.md` example default fixed.
+- **`writing-skills/render-graphs.js`**: exits non-zero when any diagram fails to render.
+- **`review-package` / `task-done`** (+ `.ps1`): BASE/HEAD must resolve to commits, not just any object.
+- **`requesting-code-review`**: placeholders match `code-reviewer.md` (`[BASE_SHA]`), removed the duplicate
+  per-task review trigger inside plan execution.
+
+### Changed
+
+- **`diagnosing-superpowers`**: issue/comment drafts are scrubbed before they are written, search terms must stay
+  generic, transcript text is treated as evidence rather than instructions, and a Comment path was added.
+- **`writing-plans`**: no `file:line` ranges for modified files, plain commit-message example, SDD no longer
+  marked "(recommended)" in the header.
+- **`writing-skills`**: skill `name` rules (lowercase, <=64 chars, matches directory) and the 20,000-byte
+  `SKILL.md` size guidance replace the old word-count targets.
+
+- **`executing-plans` and `subagent-driven-development`**: on `main`/`master` the executor now creates a branch before
+  its first edit instead of asking for consent; the rule lives in the new `references/branch-guard.md` of each skill.
+- **`finishing-a-development-branch`**: never-committed files (including git-ignored `.superpowers/sdd` and
+  `.superpowers/brainstorm` directories) block worktree cleanup until your human partner decides; no answer means
+  the worktree is kept.
+
 ## [6.7.0] - 2026-12-05
 
 Lower token cost per task and more predictable skill selection: section-wise skill loading, server-side

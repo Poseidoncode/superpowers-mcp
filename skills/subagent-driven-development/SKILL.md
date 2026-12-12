@@ -124,8 +124,8 @@ digraph process {
 ## Setup
 
 Work in an isolated workspace: use superpowers:using-git-worktrees to create
-one or verify the existing one. Never start on a main/master branch without
-your human partner's explicit consent.
+one or verify the existing one. On main/master, branch first: read
+[references/branch-guard.md](references/branch-guard.md) before Task 1.
 
 Conversation memory does not survive compaction. Controllers that lost their
 place have re-dispatched entire completed task sequences — the single most
