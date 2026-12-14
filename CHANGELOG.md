@@ -16,6 +16,8 @@ about 82.9K in 6.7.0) because the upstream sync added content; the token-budget 
 
 ### Fixed
 
+- **`systematic-debugging`**: the "3+ fixes failed" pointer now says "Phase 4, step 5" (there is no Phase 4.5 heading).
+  (Upstream obra/superpowers v7.1.0)
 - **`using-git-worktrees`**: the create-worktree example no longer assigns to `path` (in zsh that also changes `PATH`
   and leaves the shell unable to find `git`); `poetry install` now runs only when `poetry.lock` or `[tool.poetry]` exists.
   (Upstream obra/superpowers v7.1.0)
@@ -31,6 +33,9 @@ about 82.9K in 6.7.0) because the upstream sync added content; the token-budget 
 
 ### Changed
 
+- **`using-superpowers/references`**: `codex-tools.md`, `gemini-tools.md`, `hermes-tools.md` and `muse-tools.md` synced
+  to upstream v7.1.0 (Gemini `write_todos` "when exposed", legacy `save_memory` row removed, Muse `read_skill`
+  wording). Other upstream v7.1.0 changes (brainstorming, plan-executor helpers) are not adopted yet.
 - **Node 20 minimum**: `engines.node` is now `>=20` (Node 18 is end-of-life); the bundle targets `node20` and CI
   runs Node 20 and 22. Users on Node 18 must upgrade.
 - **Test runner**: `scripts/run-tests.js` runs suites concurrently (up to 4; serial on Windows; `--jobs N` / `--serial`
