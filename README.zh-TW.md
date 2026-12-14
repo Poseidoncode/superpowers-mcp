@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![版本](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![版本](https://img.shields.io/badge/version-6.8.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![授權](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 本文檔總結了將 Superpowers 技能庫與自主 Agent 工作流架構打包成獨立、高效能且安全加固的 **Model Context Protocol (MCP)** 伺服器之相關資訊與使用說明。
@@ -184,7 +184,15 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 最近更新
 
-### v6.7.0（最新版）
+### v6.8.0（最新版）
+
+- **需要 Node 20 或更新版本**（對安裝環境是不相容變更）：`engines.node` 改為 `>=20`，因為 Node 18 已終止維護。npm 的 engine 檢查會拒絕 Node 18；CI 以 Node 20 與 22 執行。
+- **同步 upstream obra/superpowers v7.1.0**：更安全的 worktree 建立（`START_HEAD` 檢查、修正 zsh 中覆蓋 `PATH` 的問題）、`main`/`master` 上的分支防護、含從未提交檔案時阻擋 worktree 清理、`diagnosing-superpowers` 草稿先經過清除，以及 `review-package`/`task-done` 現在要求 BASE/HEAD 必須能解析為 commit。
+- **每個工作階段更省**：縮短 `list_skills`/`read_skill` 的說明；讀取大型技能全文時結尾會提示改用 `section="outline"`；subagent-driven-development 的 prompt 範本縮小約 15%。完整功能開發流水線現在約載入 8.92 萬字元（約 2.23 萬 token），比 8.29 萬多，是因為 upstream 同步新增了內容。
+- **更快的測試**：`npm test` 並行執行各測試組（本機約從 50 秒降到約 31 秒；可用 `--serial` 與 `--jobs N` 覆寫），並新增測試，當 README 徽章或 `package-lock.json` 與 `package.json` 的版本不一致時會失敗。
+- 範圍與限制請見 [SECURITY.md](SECURITY.md)。
+
+### v6.7.0
 
 - **每項任務使用更少上下文**：提供技能時會移除 Graphviz `dot` 流程圖（約 13 KB）。完整功能開發流水線現在約載入 8.29 萬字元（約 2.07 萬 token），並由新的 token 預算測試把關。
 - **只載入技能的一部分**：`read_skill` 新增 `section` 參數。用 `section: "outline"` 列出技能的各段落與大小（brainstorming：約 1 KB，原本約 17 KB），再只要求需要的段落。

@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![バージョン](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![バージョン](https://img.shields.io/badge/version-6.8.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 このドキュメントは、Superpowers スキルライブラリと自律型ワークフローを、独立した高パフォーマンスかつ安全な **Model Context Protocol (MCP)** サーバーにパッケージ化した使用説明書です。
@@ -186,7 +186,15 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 最近の更新
 
-### v6.7.0（最新）
+### v6.8.0（最新）
+
+- **Node 20 以上が必須**（インストール環境への破壊的変更）：Node 18 がサポート終了のため、`engines.node` を `>=20` にしました。npm の engine チェックは Node 18 を拒否します。CI は Node 20 と 22 で実行されます。
+- **upstream obra/superpowers v7.1.0 を同期**：より安全な worktree 作成（`START_HEAD` の確認、zsh で `PATH` を上書きしてしまう問題の修正）、`main`/`master` でのブランチガード、未コミットのファイルがある場合の worktree クリーンアップ停止、`diagnosing-superpowers` の下書きの事前スクラブ、`review-package`/`task-done` が BASE/HEAD をコミットとして解決できることを要求。
+- **セッションあたりのコストを削減**：`list_skills`/`read_skill` の説明を短縮し、大きなスキルの全文読み込みの末尾に `section="outline"` への案内を追加、subagent-driven-development のプロンプトテンプレートを約 15% 削減しました。完全な機能開発パイプラインの読み込みは約 8.92 万文字（約 2.23 万トークン）で、8.29 万文字から増えたのは upstream 同期で内容が加わったためです。
+- **テストの高速化**：`npm test` がスイートを並行実行します（ローカルで約 50 秒から約 31 秒。`--serial` と `--jobs N` で上書き可能）。README のバッジや `package-lock.json` が `package.json` のバージョンとずれると失敗する新しいテストも追加しました。
+- 範囲と制限は [SECURITY.md](SECURITY.md) を参照してください。
+
+### v6.7.0
 
 - **タスクあたりのコンテキストを削減**: 提供するスキルから Graphviz の `dot` フローチャート（約 13 KB）を除去しました。フル機能開発パイプラインの読み込みは約 8.29 万文字（約 2.07 万トークン）になり、新しいトークン予算テストで監視しています。
 - **スキルの一部だけを読み込み**: `read_skill` に `section` パラメータを追加しました。`section: "outline"` でセクション一覧とサイズを確認し（brainstorming は約 17 KB が約 1 KB）、必要なものだけを取得できます。

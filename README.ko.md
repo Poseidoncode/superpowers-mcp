@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Version](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Version](https://img.shields.io/badge/version-6.8.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 이 문서는 Superpowers 스킬 라이브러리와 자율 에이전트 워크플로우를 독립적이고 고성능이며 안전한 **Model Context Protocol (MCP)** 서버로 패키징한 사용 지침을 요약한 것입니다.
@@ -184,7 +184,15 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 최근 업데이트
 
-### v6.7.0 (최신)
+### v6.8.0 (최신)
+
+- **Node 20 이상 필요**(설치 환경에 대한 호환성 깨짐): Node 18이 지원 종료되어 `engines.node`를 `>=20`으로 올렸습니다. npm의 engine 검사는 Node 18을 거부하며, CI는 Node 20과 22로 실행됩니다.
+- **upstream obra/superpowers v7.1.0 동기화**: 더 안전한 worktree 생성(`START_HEAD` 확인, zsh에서 `PATH`를 덮어쓰던 문제 수정), `main`/`master`의 브랜치 가드, 커밋된 적 없는 파일이 있으면 worktree 정리 차단, `diagnosing-superpowers` 초안의 사전 스크러빙, `review-package`/`task-done`이 BASE/HEAD를 커밋으로 확인할 수 있어야 하도록 요구.
+- **세션당 비용 절감**: `list_skills`/`read_skill` 설명을 줄이고, 큰 스킬을 전체 읽을 때 끝에 `section="outline"` 안내를 붙였으며, subagent-driven-development 프롬프트 템플릿을 약 15% 줄였습니다. 전체 기능 개발 파이프라인은 약 8.92만 자(약 2.23만 토큰)를 불러오며, 8.29만 자에서 늘어난 것은 upstream 동기화로 내용이 추가되었기 때문입니다.
+- **더 빠른 테스트**: `npm test`가 스위트를 동시에 실행합니다(로컬에서 약 50초에서 약 31초로; `--serial`과 `--jobs N`으로 재정의 가능). README 배지나 `package-lock.json`이 `package.json` 버전과 어긋나면 실패하는 새 테스트도 추가했습니다.
+- 범위와 제한은 [SECURITY.md](SECURITY.md)를 참고하세요.
+
+### v6.7.0
 
 - **작업당 컨텍스트 감소**: 제공되는 스킬에서 Graphviz `dot` 순서도(약 13 KB)를 제거했습니다. 전체 기능 개발 파이프라인은 이제 약 8.29만 자(약 2.07만 토큰)를 로드하며, 새 토큰 예산 테스트로 확인합니다.
 - **스킬의 일부만 로드**: `read_skill`에 `section` 매개변수가 추가되었습니다. `section: "outline"`으로 섹션 목록과 크기를 확인하고(brainstorming: 약 17 KB 대신 약 1 KB) 필요한 섹션만 요청하세요.

@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![संस्करण](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![संस्करण](https://img.shields.io/badge/version-6.8.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![लाइसेंस](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 यह दस्तावेज़ Superpowers skills लाइब्रेरी और स्वायत्त वर्कफ़्लो सिस्टम को एक स्वतंत्र, उच्च-प्रदर्शन और सुरक्षित **Model Context Protocol (MCP)** सर्वर के रूप में पैकेज करने की जानकारी और उपयोग निर्देशों का सारांश है।
@@ -185,7 +185,15 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 हाल के अपडेट
 
-### v6.7.0 (नवीनतम)
+### v6.8.0 (नवीनतम)
+
+- **Node 20 या उससे नया ज़रूरी है** (इंस्टॉलेशन के लिए असंगत बदलाव): Node 18 का सपोर्ट समाप्त हो चुका है, इसलिए `engines.node` अब `>=20` है। npm की engine जाँच Node 18 को अस्वीकार करती है; CI Node 20 और 22 पर चलता है।
+- **upstream obra/superpowers v7.1.0 सिंक**: ज़्यादा सुरक्षित worktree निर्माण (`START_HEAD` जाँच, zsh में `PATH` को ओवरराइट करने वाली समस्या का सुधार), `main`/`master` पर ब्रांच गार्ड, कभी कमिट न हुई फ़ाइलें होने पर worktree क्लीनअप रुकना, `diagnosing-superpowers` के ड्राफ़्ट लिखने से पहले स्क्रब होना, और `review-package`/`task-done` में अब BASE/HEAD का commit के रूप में resolve होना ज़रूरी है।
+- **प्रति सत्र कम लागत**: `list_skills`/`read_skill` के विवरण छोटे किए गए, बड़े स्किल को पूरा पढ़ने पर अंत में `section="outline"` का संकेत जुड़ता है, और subagent-driven-development के प्रॉम्प्ट टेम्पलेट लगभग 15% छोटे हुए। पूरा फ़ीचर पाइपलाइन अब लगभग 89.2 हज़ार अक्षर (≈ 22.3 हज़ार टोकन) लोड करता है, जो 82.9 हज़ार से अधिक है क्योंकि upstream सिंक ने सामग्री जोड़ी।
+- **तेज़ टेस्ट**: `npm test` अब सूट्स को समानांतर चलाता है (लोकल पर लगभग 50 सेकंड से लगभग 31 सेकंड; `--serial` और `--jobs N` से बदला जा सकता है), और एक नया टेस्ट तब फ़ेल होता है जब README बैज या `package-lock.json` का वर्शन `package.json` से मेल नहीं खाता।
+- दायरा और सीमाएँ जानने के लिए [SECURITY.md](SECURITY.md) देखें।
+
+### v6.7.0
 
 - **हर कार्य के लिए कम संदर्भ**: परोसे जाने वाले skills से Graphviz `dot` फ़्लोचार्ट (लगभग 13 KB) हटा दिए गए हैं। पूरा फ़ीचर पाइपलाइन अब लगभग 82.9 हज़ार वर्ण (लगभग 20.7 हज़ार टोकन) लोड करता है, जिसे नया टोकन-बजट टेस्ट जाँचता है।
 - **skill का केवल एक हिस्सा लोड करें**: `read_skill` अब `section` पैरामीटर लेता है। `section: "outline"` से सेक्शन और उनके आकार देखें (brainstorming: लगभग 17 KB की जगह लगभग 1 KB), फिर केवल ज़रूरी सेक्शन माँगें।

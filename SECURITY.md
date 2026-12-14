@@ -6,6 +6,7 @@ The following versions of Superpowers MCP are currently supported with security 
 
 | Version | Supported          |
 | ------- | ------------------ |
+| 6.8.x   | :white_check_mark: |
 | 6.7.x   | :white_check_mark: |
 | 6.6.x   | :white_check_mark: |
 | 6.5.x   | :white_check_mark: |
@@ -111,6 +112,35 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
 - **Acknowledgment**: Within 48 hours
 - **Initial Assessment**: Within 7 days
 - **Fix Released**: Within 30 days (depending on severity)
+
+## v6.8.0 — Upstream v7.1.0 Sync, Node 20 Minimum & Test Runner (2026-12-15)
+
+> **Scope and status:** review of the changes since v6.7.0 only. **Not** a full-project security audit; no soak,
+> cross-platform or penetration testing was done. `pwsh` was not available, so `tests/powershell/*` were not
+> run locally, and the Node 20 / Windows CI matrix had not run when this entry was written. Local checks ran on
+> Node 26: `npm run typecheck`, `npm test` (24 of 31 suites passed, the 7 PowerShell suites skipped) and
+> `npm audit` (0 vulnerabilities). No vulnerability in shipped runtime code was found or fixed in this change.
+
+- **Changed: Node 18 is no longer supported.** `engines.node` is `>=20`, the esbuild target is `node20` and CI runs
+  Node 20 and 22. Node 18 is end-of-life and no longer receives runtime security fixes; running this server on it is
+  now rejected by npm's engine check (it is not enforced when the bundle is started directly with `node`).
+- **Changed: `read_skill` output.** Whole-skill reads above 12,000 characters end with a fixed hint line that
+  contains only the body length and the section count computed from the body already in memory
+  (`parseSkillSections`). It adds no input surface and uses no caller-supplied text. Tool descriptions were
+  shortened; their schemas are unchanged.
+- **Changed: helper-script and skill-text fixes from upstream v7.1.0** (skill content and scripts that run in the
+  user's shell, not server code): `review-package` and `task-done` (shell and PowerShell) now require BASE and
+  HEAD to resolve to commits; `defense-in-depth.md` no longer accepts sibling paths that only share the temp-dir
+  prefix; the `using-git-worktrees` example no longer assigns to `path` (which shadows `PATH` in zsh);
+  `diagnosing-superpowers` scrubs drafts before writing them and treats transcript text as evidence, not
+  instructions; `finishing-a-development-branch` keeps a worktree when never-committed files exist. These are
+  behavioural and input-validation changes in text and scripts we ship; they were exercised by the existing shell
+  tests, not by a new security test.
+- **Changed: test runner.** `scripts/run-tests.js` starts suites concurrently with `spawn` and fixed argument
+  lists taken from its own suite list; no external input reaches the command line. Each suite keeps its 180-second
+  timeout. It is a development tool and is not part of the published bundle's runtime path.
+- **Unchanged:** runtime dependencies (none) and the dependency overrides; the root-bounded, no-follow skill
+  reader; the cross-process config-update race and the unpaginated `resources/list` described under v6.5.1.
 
 ## v6.7.0 — Section-wise Skill Reads, Dot-Graph Stripping & Scenario Routing (2026-12-05)
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Version](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Version](https://img.shields.io/badge/version-6.8.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 This document summarizes the information and usage instructions for packaging the Superpowers skills and autonomous workflow system into an independent, high-performance, and secure **Model Context Protocol (MCP)** server.
@@ -185,7 +185,15 @@ To help you choose the right skill, we have structured all 16 skills across the 
 
 ## 🆕 Recent Updates
 
-### v6.7.0 (Latest)
+### v6.8.0 (Latest)
+
+- **Node 20 or newer is required** (breaking for installs): `engines.node` is now `>=20` because Node 18 is end-of-life. npm's engine check rejects Node 18; CI runs Node 20 and 22.
+- **Upstream obra/superpowers v7.1.0 sync**: safer worktree creation (`START_HEAD` check, a zsh `PATH`-shadowing fix), a branch guard on `main`/`master`, worktree cleanup blocked by never-committed files, scrubbed `diagnosing-superpowers` drafts, and `review-package`/`task-done` now require BASE/HEAD to resolve to commits.
+- **Cheaper per session**: shorter `list_skills`/`read_skill` descriptions, whole-skill reads of large skills end with a pointer to `section="outline"`, and the subagent-driven-development prompt templates are about 15% smaller. The full feature pipeline now loads about 89.2k characters (roughly 22.3k tokens), up from 82.9k because the upstream sync added content.
+- **Faster tests**: `npm test` runs suites concurrently (about 50 s down to about 31 s locally; `--serial` and `--jobs N` override), and a new test fails when README badges or `package-lock.json` drift from the `package.json` version.
+- See [SECURITY.md](SECURITY.md) for scope and limitations.
+
+### v6.7.0
 
 - **Less context per task**: Graphviz `dot` flowcharts are stripped from served skills (about 13 KB). The full feature pipeline now loads about 82.9k characters (roughly 20.7k tokens), guarded by a new token-budget test.
 - **Load part of a skill**: `read_skill` accepts `section`. Use `section: "outline"` to list a skill's sections with sizes (brainstorming: about 1 KB instead of about 17 KB), then request only the slugs you need.

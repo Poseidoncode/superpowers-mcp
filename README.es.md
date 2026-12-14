@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Versión](https://img.shields.io/badge/version-6.7.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Versión](https://img.shields.io/badge/version-6.8.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![Licencia](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Este documento resume la información y las instrucciones de uso para empaquetar las habilidades (skills) de Superpowers y el sistema de flujos de trabajo autónomos en un servidor **Model Context Protocol (MCP)** independiente, de alto rendimiento y seguro.
@@ -185,7 +185,15 @@ Para ayudarte a elegir el skill adecuado, hemos estructurado los 16 skills a lo 
 
 ## 🆕 Novedades recientes
 
-### v6.7.0 (última versión)
+### v6.8.0 (última versión)
+
+- **Se requiere Node 20 o superior** (cambio incompatible para las instalaciones): `engines.node` pasa a `>=20` porque Node 18 llegó al fin de su vida útil. La comprobación de engines de npm rechaza Node 18; la CI se ejecuta con Node 20 y 22.
+- **Sincronización con upstream obra/superpowers v7.1.0**: creación de worktrees más segura (comprobación de `START_HEAD`, corrección de un problema en zsh que sobrescribía `PATH`), protección de rama en `main`/`master`, limpieza de worktrees bloqueada si hay archivos nunca confirmados, borradores de `diagnosing-superpowers` depurados antes de escribirse, y `review-package`/`task-done` ahora exigen que BASE/HEAD se resuelvan a commits.
+- **Menor coste por sesión**: descripciones más cortas de `list_skills`/`read_skill`, las lecturas completas de skills grandes terminan con una indicación de usar `section="outline"`, y las plantillas de prompt de subagent-driven-development son un 15 % más pequeñas. El pipeline completo de funcionalidades carga ahora unos 89,2 mil caracteres (aprox. 22,3 mil tokens), frente a 82,9 mil, porque la sincronización con upstream añadió contenido.
+- **Pruebas más rápidas**: `npm test` ejecuta las suites en paralelo (de unos 50 s a unos 31 s en local; se puede cambiar con `--serial` y `--jobs N`), y una nueva prueba falla cuando las insignias del README o `package-lock.json` no coinciden con la versión de `package.json`.
+- Consulta [SECURITY.md](SECURITY.md) para el alcance y las limitaciones.
+
+### v6.7.0
 
 - **Menos contexto por tarea**: las skills servidas ya no incluyen los diagramas Graphviz `dot` (unos 13 KB). El pipeline completo de nuevas funcionalidades carga ahora unos 82,9 mil caracteres (unos 20,7 mil tokens), vigilado por una nueva prueba de presupuesto de tokens.
 - **Cargar solo una parte de una skill**: `read_skill` acepta `section`. Usa `section: "outline"` para listar las secciones con su tamaño (brainstorming: unos 1 KB en lugar de unos 17 KB) y pide solo las que necesites.

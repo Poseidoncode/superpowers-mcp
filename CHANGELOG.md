@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.8.0] - 2026-12-15
+
+Upstream sync (obra/superpowers v7.1.0 safety and authoring fixes), leaner tool descriptions and SDD prompt
+templates, a faster test run, and a **Node 20 minimum**. Breaking for installs: `engines.node` is now `>=20`, so Node 18
+fails npm's engine check. The full feature pipeline now serves about 89.2K characters (about 22.3K tokens, up from
+about 82.9K in 6.7.0) because the upstream sync added content; the token-budget test still passes.
+
 ### Fixed
 
 - **`using-git-worktrees`**: the create-worktree example no longer assigns to `path` (in zsh that also changes `PATH`
@@ -43,7 +50,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   marked "(recommended)" in the header.
 - **`writing-skills`**: skill `name` rules (lowercase, <=64 chars, matches directory) and the 20,000-byte
   `SKILL.md` size guidance replace the old word-count targets.
-
 - **`executing-plans` and `subagent-driven-development`**: on `main`/`master` the executor now creates a branch before
   its first edit instead of asking for consent; the rule lives in the new `references/branch-guard.md` of each skill.
 - **`finishing-a-development-branch`**: never-committed files (including git-ignored `.superpowers/sdd` and
