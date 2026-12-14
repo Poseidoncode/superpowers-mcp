@@ -84,7 +84,7 @@ flowchart LR
 
 | ステップ | スキル | 役割と成果物 |
 | :--- | :--- | :--- |
-| **1. 要件と設計** | `brainstorming` | 意図、制約、エッジケースを明確にし、計画ハンドオフレビューを実施して設計仕様（Design Spec）を出力します。 |
+| **1. 要件と設計** | `brainstorming` | 意図、制約、エッジケースを明確にし、作業の大きさに応じて進め（1 つのメッセージで示せる変更に設計文書は不要）、設計仕様（Design Spec）を出力します。 |
 | **2. 計画の作成** | `writing-plans` | 仕様を、Recommended Skill を付けた小さくテスト可能なタスクに分解します。 |
 | **3. ワークスペースの分離** | `using-git-worktrees` | 分離された Git worktree を作り、メインブランチと進行中の作業を守ります。 |
 | **4. タスクの実行** | `subagent-driven-development` または `executing-plans` | ホストが対応していれば新しいサブエージェント、なければ inline で実行します。実装タスクでは `test-driven-development` を読み込みます（Red ➔ Green ➔ Refactor）。 |

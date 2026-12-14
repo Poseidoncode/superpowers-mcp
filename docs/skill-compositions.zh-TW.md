@@ -84,7 +84,7 @@ flowchart LR
 
 | 步驟 | 技能 (Skill) | 職責與產出 |
 | :--- | :--- | :--- |
-| **1. 需求與設計** | `brainstorming` | 釐清意圖、約束與邊界條件；執行規劃交接審查；輸出設計規格（Design Spec）。 |
+| **1. 需求與設計** | `brainstorming` | 釐清意圖、約束與邊界條件；依工作大小決定（一則訊息講得完的改動不需要設計文件）；輸出設計規格（Design Spec）。 |
 | **2. 計畫制定** | `writing-plans` | 將 Spec 拆成可獨立驗證的小任務，並標註 Recommended Skill。 |
 | **3. 環境隔離** | `using-git-worktrees` | 建立獨立的 Git Worktree，保護主分支與進行中的工作。 |
 | **4. 任務執行** | `subagent-driven-development` 或 `executing-plans` | host 支援時使用全新 Subagent，否則採 inline 執行；實作任務載入 `test-driven-development`（Red ➔ Green ➔ Refactor）。 |

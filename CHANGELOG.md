@@ -33,6 +33,14 @@ about 82.9K in 6.7.0) because the upstream sync added content; the token-budget 
 
 ### Changed
 
+- **`brainstorming` replaced with upstream v7.1.0's rewrite (#2756)**: ask a question only when the answer would change
+  what gets built and neither the request nor the project answers it; look in the project first; the first reply
+  echoes the request back with findings; a change that fits in one message (the actual lines) is shown and needs no
+  design doc or plan; small standalone one-file things are built with their defaults stated; the spec commit names
+  only its own file. `SKILL.md` goes from 19,925 to 17,707 bytes. **Behaviour change**: the fork's earlier
+  "Establish Shared Understanding" stage, three-path router and Planning-Handoff Review (scored readiness review,
+  `references/planning-handoff-review.md`, removed) no longer exist. `tests/upstream_sync_test.js` tests 3, 3b, 7 and 8
+  now assert the new structure; `docs/skill-compositions*.md` row 1 no longer mentions the handoff review.
 - **Visual companion synced to upstream v7.1.0 (#2756, #2738)**: `helper.js` makes non-native `[data-choice]` elements
   keyboard-operable (`role="button"`, `tabindex="0"`, `aria-pressed`, Enter/Space) and `frame-template.html` gains
   `:focus-visible` outlines and vertically stacked `.card-image` children; `start-server.sh` rejects a flag with no value
@@ -57,7 +65,7 @@ about 82.9K in 6.7.0) because the upstream sync added content; the token-budget 
   run upstream's own v7.1.0 test files against these scripts (19 documented `KNOWN_DIVERGENCES`).
 - **`using-superpowers/references`**: `codex-tools.md`, `gemini-tools.md`, `hermes-tools.md` and `muse-tools.md` synced
   to upstream v7.1.0 (Gemini `write_todos` "when exposed", legacy `save_memory` row removed, Muse `read_skill`
-  wording). Other upstream v7.1.0 changes (brainstorming, plan-executor helpers) are not adopted yet.
+  wording). 
 - **Node 20 minimum**: `engines.node` is now `>=20` (Node 18 is end-of-life); the bundle targets `node20` and CI
   runs Node 20 and 22. Users on Node 18 must upgrade.
 - **Test runner**: `scripts/run-tests.js` runs suites concurrently (up to 4; serial on Windows; `--jobs N` / `--serial`

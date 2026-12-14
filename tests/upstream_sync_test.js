@@ -87,18 +87,13 @@ async function runUpstreamSyncTests() {
         expectContains(verification, "that the work is *complete*, not that it is *right*");
     });
 
-    // Test 3: PR #2263 — a request for context does not close the open question
-    check("3 (PR #2263: brainstorming open question)", () => {
-        expectContains(readSkill("brainstorming"), "A request for context is not an answer");
-    });
-
-    check("3b (v7.0.2: focused brainstorming questions)", () => {
+    // Test 3: upstream v7.1.0 — ask only when the answer would change what gets built
+    check("3 (v7.1.0: brainstorming asks only decisive questions)", () => {
         const brain = readSkill("brainstorming");
-        expectContains(brain, "answer could change what is built and cannot be found in context");
-        expectContains(brain, "Decide minor process details yourself and state the decision.");
-        expectContains(brain, "give trade-offs and a recommendation");
-        expectContains(brain, "use an open question when the purpose is unclear");
-        expectContains(brain, "A reply approves the stage actually presented.");
+        expectContains(brain, "Ask a question only when the answer would change what gets built and\nneither the request nor the project answers it.");
+        expectContains(brain, "Process steps are always your calls");
+        expectContains(brain, "**Get them describing.**");
+        expectContains(brain, "When they say \"just guess\" or \"what do you think?\",\npropose something concrete.");
     });
 
     // Test 4: PR #2265 — plan-specific execution handoff recommendation
@@ -151,44 +146,23 @@ async function runUpstreamSyncTests() {
         console.error(`  ❌ Test 6 Failed: ${err.message}`);
     }
 
-    // Test 7: dev 3b4f2ca (PR #2258) — establish shared intent before design
-    check("7 (dev intent gates: brainstorming shared understanding)", () => {
+    // Test 7: upstream v7.1.0 (#2756) — brainstorming rewrite: ask less, size the work
+    check("7 (v7.1.0: brainstorming asks less and sizes the work)", () => {
         const brain = readSkill("brainstorming");
-        expectContains(brain, "## Establish Shared Understanding");
-        expectContains(brain, "**Discover intent.**");
-        expectContains(brain, "**Write back your understanding.**");
-        expectContains(brain, "**Carry intent into the design.**");
-        expectContains(brain, "A reply approves the stage actually presented.");
-        expectContains(brain, "at the earliest incomplete stage");
-        expectContains(brain, "Spike: the human partner approves the question and probe.");
+        expectContains(brain, "## First: What Do You Actually Know?");
+        expectContains(brain, "## Look Before You Ask");
+        expectContains(brain, "## Your First Message");
+        expectContains(brain, "## Size the Work");
+        expectContains(brain, "## The Written Design");
+        expectContains(brain, "builder-check-prompt.md");
+        expectContains(brain, "superpowers:writing-plans");
+        assert.ok(!brain.includes("## Establish Shared Understanding"), "pre-v7.1.0 intent-gate stage must be gone");
+        assert.ok(!brain.includes("**Planning-Handoff Review:**"), "planning-handoff review was removed upstream");
     });
 
-    // Test 8: PR #2271 — planning-handoff review replaces the spec self-review
-    check("8 (PR #2271: planning-handoff review)", () => {
-        const brain = readSkill("brainstorming");
-        // The review body lives in references/ (SKILL.md must stay under the
-        // 20,000-byte compaction cut); SKILL.md keeps the pointer and the graph.
-        const review = readSkillFile("brainstorming", "references/planning-handoff-review.md");
-        expectContains(brain, "**Planning-Handoff Review:**");
-        expectContains(brain, "references/planning-handoff-review.md");
-        expectContains(review, "planning-handoff readiness from 0.0–9.9");
-        expectContains(review, "burden ledger");
-        expectContains(review, "**minor (1):**");
-        expectContains(review, "**major (2):**");
-        expectContains(review, "never grants permission to begin planning");
-        // Fork-local refinement (see CHANGELOG): the selected draft must be committed.
-        expectContains(review, "commit the selected draft");
-        // The handoff node must exist as the declaration AND both graph edges - a
-        // bare substring check would stay green if the edges were dropped.
-        expectContains(brain, '(rate; burden ledger; bounded branch)" [shape=box];');
-        expectContains(brain, '"Write design doc" -> "Planning-handoff review');
-        expectContains(brain, '(rate; burden ledger; bounded branch)" -> "User reviews spec?"');
-        assert.strictEqual(
-            brain.split("(rate; burden ledger; bounded branch)").length - 1,
-            3,
-            "planning-handoff node must appear as the declaration and both edges"
-        );
-        assert.ok(!brain.includes("**Spec Self-Review:**"), "legacy Spec Self-Review block must be replaced");
+    // Test 8: the v7.0.x planning-handoff review reference no longer ships
+    check("8 (v7.1.0: planning-handoff review reference removed)", () => {
+        assert.throws(() => readSkillFile("brainstorming", "references/planning-handoff-review.md"));
     });
 
     // Test 9: dev 069edf3 — the saved plan is reviewed before execution

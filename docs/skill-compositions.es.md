@@ -84,7 +84,7 @@ flowchart LR
 
 | Paso | Skill | Rol y entregable |
 | :--- | :--- | :--- |
-| **1. Requisitos y diseño** | `brainstorming` | Aclara intención, restricciones y casos límite, y entrega una especificación de diseño (Design Spec) tras la revisión de traspaso del plan. |
+| **1. Requisitos y diseño** | `brainstorming` | Aclara intención, restricciones y casos límite, y entrega una especificación de diseño (Design Spec) ajustando el proceso al tamaño del trabajo (un cambio que cabe en un mensaje no necesita documento de diseño). |
 | **2. Redacción del plan** | `writing-plans` | Divide la especificación en tareas pequeñas y comprobables con un Recommended Skill. |
 | **3. Aislamiento del espacio de trabajo** | `using-git-worktrees` | Crea un Git worktree aislado que protege la rama principal y el trabajo en curso. |
 | **4. Ejecución de tareas** | `subagent-driven-development` o `executing-plans` | Ejecuta con subagentes nuevos si el anfitrión lo permite, o inline en caso contrario. Las tareas de implementación cargan `test-driven-development` (Red ➔ Green ➔ Refactor). |

@@ -84,7 +84,7 @@ flowchart LR
 
 | Step | Skill | Responsibility & Deliverable |
 | :--- | :--- | :--- |
-| **1. Requirements & Design** | `brainstorming` | Clarify intent, constraints, and edge cases; run the planning-handoff review; output the Design Spec. |
+| **1. Requirements & Design** | `brainstorming` | Clarify intent, constraints, and edge cases; size the work (a change that fits in one message needs no design doc); output the Design Spec. |
 | **2. Plan Construction** | `writing-plans` | Decompose Spec into bite-sized, testable tasks annotated with Recommended Skills. |
 | **3. Workspace Isolation** | `using-git-worktrees` | Create an isolated Git worktree to protect the main branch and active work. |
 | **4. Task Execution** | `subagent-driven-development` or `executing-plans` | Fresh subagents when the host supports them, otherwise inline. Load `test-driven-development` for implementation tasks (Red ➔ Green ➔ Refactor). |

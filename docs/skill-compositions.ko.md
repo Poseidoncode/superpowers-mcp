@@ -84,7 +84,7 @@ flowchart LR
 
 | 단계 | 스킬 | 역할과 산출물 |
 | :--- | :--- | :--- |
-| **1. 요구 사항과 설계** | `brainstorming` | 의도, 제약, 엣지 케이스를 명확히 하고 계획 인계 리뷰를 거쳐 설계 명세(Design Spec)를 만듭니다. |
+| **1. 요구 사항과 설계** | `brainstorming` | 의도, 제약, 엣지 케이스를 명확히 하고 작업 크기에 맞춰 진행하고(한 메시지로 보여 줄 수 있는 변경에는 설계 문서가 필요 없음) 설계 명세(Design Spec)를 만듭니다. |
 | **2. 계획 작성** | `writing-plans` | 명세를 Recommended Skill이 붙은 작고 테스트 가능한 작업으로 나눕니다. |
 | **3. 작업 공간 격리** | `using-git-worktrees` | 격리된 Git worktree를 만들어 메인 브랜치와 진행 중인 작업을 보호합니다. |
 | **4. 작업 실행** | `subagent-driven-development` 또는 `executing-plans` | 호스트가 지원하면 새 서브에이전트로, 아니면 inline으로 실행합니다. 구현 작업에서는 `test-driven-development`를 불러옵니다(Red ➔ Green ➔ Refactor). |
