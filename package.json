@@ -4,7 +4,7 @@
   "description": "Superpowers skills library (TDD, debugging, collaboration workflows) as an MCP server for VSCode and Antigravity",
   "version": "6.7.0",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "publisher": "superpowers",
   "license": "MIT",

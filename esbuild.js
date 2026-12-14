@@ -54,9 +54,9 @@ const baseConfig = {
     minify: isProduction,
     sourcemap: !isProduction,
     platform: "node",
-    // package.json engines declares ">=18": targeting node20 would emit
-    // syntax (e.g. newer builtins/helpers) that crashes on Node 18.
-    target: "node18",
+    // Keep in step with package.json engines (">=20"): a newer target could emit
+    // syntax that crashes on the oldest supported Node.
+    target: "node20",
     logLevel: "info",
     define: {
         __SUPERPOWERS_MCP_VERSION__: JSON.stringify(String(pkg.version)),

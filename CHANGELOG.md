@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Node 20 minimum**: `engines.node` is now `>=20` (Node 18 is end-of-life); the bundle targets `node20` and CI
+  runs Node 20 and 22. Users on Node 18 must upgrade.
 - **Test runner**: `scripts/run-tests.js` runs suites concurrently (up to 4; serial on Windows; `--jobs N` / `--serial`
   to override) with per-suite buffered output, cutting `npm test` from about 50s to about 31s locally.
   A new test checks README badges and `package-lock.json` against the `package.json` version.

@@ -34,7 +34,7 @@
  * can never replace the last complete baseline.
  *
  * The upstream git tree is read through `gh api` when the GitHub CLI is
- * available and falls back to the public GitHub API (Node 18+). Zero
+ * available and falls back to the public GitHub API (Node 20+). Zero
  * dependencies. Only --record writes, and it writes the baseline file only.
  */
 
