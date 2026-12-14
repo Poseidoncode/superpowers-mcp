@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Test runner**: `scripts/run-tests.js` runs suites concurrently (up to 4; serial on Windows; `--jobs N` / `--serial`
+  to override) with per-suite buffered output, cutting `npm test` from about 50s to about 31s locally.
+  A new test checks README badges and `package-lock.json` against the `package.json` version.
 - **`systematic-debugging`** keeps the Phase 4 failing test as the regression test and requires it to fail for the
   root cause; **`verification-before-completion`** adds a "Docs current" row (search docs/CHANGELOG for the changed
   behavior before claiming completion).

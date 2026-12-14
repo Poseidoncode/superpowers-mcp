@@ -7,7 +7,8 @@
  * broke first, and a single regression could hide most of the suite.
  */
 
-const { spawnSync } = require("child_process");
+const { spawn, spawnSync } = require("child_process");
+const os = require("os");
 const fs = require("fs");
 const path = require("path");
 
@@ -51,6 +52,8 @@ const BASH_BIN = resolveBash();
 const HAVE_PWSH = havePwsh();
 
 const SUITES = [
+    // Slowest suite (~30s of server start-up waits) first, so concurrent runs overlap it with the rest.
+    "tests/brainstorming/test-start-server-env-hosts.sh",
     "tests/edge_cases_test.js",
     "tests/guide_sections_test.js",
     "tests/run_test.js",
@@ -74,7 +77,6 @@ const SUITES = [
     "tests/sdd/test-no-dev-files-in-skills.sh",
     "tests/skill-size/test-skill-size.sh",
     "tests/writing-skills/test-render-graphs.sh",
-    "tests/brainstorming/test-start-server-env-hosts.sh",
     // Intentionally excluded: tests/perf_benchmark.js (timing benchmark, not a
     // pass/fail suite), tests/block_network.cjs (helper required by drift_test,
     // not standalone).
@@ -95,58 +97,103 @@ try {
 
 const results = [];
 
+// Suites are independent (temp dirs, random ports), so they run concurrently.
+// Each suite's output is buffered and printed when it finishes, so logs never
+// interleave. Windows defaults to serial because the bash suites are slow and
+// timing-sensitive there. Override with --jobs N (--serial = --jobs 1).
+function resolveJobs() {
+    const idx = process.argv.indexOf("--jobs");
+    if (idx !== -1) {
+        const n = Number(process.argv[idx + 1]);
+        if (!Number.isInteger(n) || n < 1) {
+            console.error("run-tests: --jobs needs a positive integer");
+            process.exit(2);
+        }
+        return n;
+    }
+    if (process.argv.includes("--serial") || process.platform === "win32") return 1;
+    return Math.max(1, Math.min(4, os.cpus().length));
+}
+const JOBS = resolveJobs();
+
+function skipResult(suite, note) {
+    console.error(`\n⊘ ${suite} SKIPPED: ${note}\n`);
+    return { suite, status: "SKIP", ms: 0, note };
+}
+
 function runSuite(suite) {
-    const started = process.hrtime.bigint();
-    let run;
-    if (suite.endsWith(".sh")) {
-        if (!BASH_BIN) {
+    return new Promise((resolve) => {
+        const started = process.hrtime.bigint();
+        let cmd;
+        let args;
+        if (suite.endsWith(".sh")) {
+            if (!BASH_BIN) return resolve(skipResult(suite, "no bash available"));
+            cmd = BASH_BIN;
+            args = [suite];
+        } else if (suite.endsWith(".ps1")) {
+            // Caller guarantees HAVE_PWSH; kept explicit so the SKIP path
+            // stays the only way a ps1 suite is not executed.
+            cmd = "pwsh";
+            args = ["-NoProfile", "-File", suite];
+        } else {
+            cmd = process.execPath;
+            args = [suite];
+        }
+
+        const chunks = [];
+        let spawnError = null;
+        let timedOut = false;
+        const child = spawn(cmd, args, { cwd: REPO_ROOT, stdio: ["ignore", "pipe", "pipe"] });
+        const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, 180000);
+        child.stdout.on("data", (d) => chunks.push(d));
+        child.stderr.on("data", (d) => chunks.push(d));
+        child.on("error", (err) => { spawnError = err; });
+        child.on("close", (status, signal) => {
+            clearTimeout(timer);
             const ms = Number(process.hrtime.bigint() - started) / 1e6;
-            results.push({ suite, status: "SKIP", ms, note: "no bash available" });
-            console.error(`\n⊘ ${suite} SKIPPED: no bash available\n`);
-            return;
-        }
-        run = spawnSync(BASH_BIN, [suite], { cwd: REPO_ROOT, stdio: "inherit", timeout: 180000 });
-    } else if (suite.endsWith(".ps1")) {
-        // Caller guarantees HAVE_PWSH; kept explicit so the SKIP path above
-        // stays the only way a ps1 suite is not executed.
-        run = spawnSync("pwsh", ["-NoProfile", "-File", suite], { cwd: REPO_ROOT, stdio: "inherit", timeout: 180000 });
-    } else {
-        run = spawnSync(process.execPath, [suite], { cwd: REPO_ROOT, stdio: "inherit", timeout: 180000 });
-    }
-    const ms = Number(process.hrtime.bigint() - started) / 1e6;
-    // Differentiate the three failure modes: spawn failure (binary missing),
-    // signal death (killed/timeout), and non-zero exit. A null status from a
-    // signal kill previously collapsed into `1`, hiding the cause.
-    if (run.error) {
-        results.push({ suite, status: "FAIL", code: null, signal: null, error: run.error.message, ms });
-        console.error(`\n✗ ${suite} failed to spawn: ${run.error.message}\n`);
-    } else if (run.signal) {
-        results.push({ suite, status: "FAIL", code: run.status, signal: run.signal, error: null, ms });
-        console.error(`\n✗ ${suite} killed by signal ${run.signal} — continuing so every suite still runs\n`);
-    } else {
-        const code = run.status === null ? 1 : run.status;
-        results.push({ suite, status: code === 0 ? "PASS" : "FAIL", code, signal: null, error: null, ms });
-        if (code !== 0) {
-            console.error(`\n✗ ${suite} exited ${code} — continuing so every suite still runs\n`);
-        }
-    }
+            process.stdout.write(Buffer.concat(chunks));
+            // Differentiate the three failure modes: spawn failure (binary
+            // missing), signal death (killed/timeout), and non-zero exit.
+            if (spawnError) {
+                console.error(`\n✗ ${suite} failed to spawn: ${spawnError.message}\n`);
+                return resolve({ suite, status: "FAIL", code: null, signal: null, error: spawnError.message, ms });
+            }
+            if (signal) {
+                console.error(`\n✗ ${suite} ${timedOut ? "timed out after 180s" : `killed by signal ${signal}`} — continuing so every suite still runs\n`);
+                return resolve({ suite, status: "FAIL", code: status, signal, error: null, ms });
+            }
+            const code = status === null ? 1 : status;
+            if (code !== 0) console.error(`\n✗ ${suite} exited ${code} — continuing so every suite still runs\n`);
+            resolve({ suite, status: code === 0 ? "PASS" : "FAIL", code, signal: null, error: null, ms });
+        });
+    });
 }
 
-for (const suite of SUITES) {
-    runSuite(suite);
-}
-if (HAVE_PWSH) {
-    for (const suite of psSuites) {
-        runSuite(suite);
+async function runAll(suites) {
+    const out = new Array(suites.length);
+    let next = 0;
+    async function worker() {
+        while (next < suites.length) {
+            const i = next++;
+            out[i] = await runSuite(suites[i]);
+        }
     }
-} else {
-    for (const suite of psSuites) {
-        results.push({ suite, status: "SKIP", ms: 0, note: "pwsh not available" });
-        console.error(`\n⊘ ${suite} SKIPPED: pwsh not available (not a pass)\n`);
-    }
+    await Promise.all(Array.from({ length: Math.min(JOBS, suites.length) }, worker));
+    return out;
 }
 
-console.log("\n================ test summary ================");
+(async () => {
+    results.push(...(await runAll(SUITES)));
+    if (HAVE_PWSH) {
+        results.push(...(await runAll(psSuites)));
+    } else {
+        for (const suite of psSuites) results.push(skipResult(suite, "pwsh not available (not a pass)"));
+    }
+    report();
+})();
+
+function report() {
+    console.log("\n================ test summary ================");
 for (const { suite, status, ms } of results) {
     const mark = status === "PASS" ? "PASS" : status === "SKIP" ? "SKIP" : "FAIL";
     console.log(`  ${mark}  ${suite.padEnd(48)} ${ms.toFixed(0)}ms`);
@@ -169,4 +216,5 @@ if (failed.length > 0) {
 if (FAIL_ON_SKIP && skipped.length > 0) {
     console.error(`  skipped (fail-on-skip): ${skipped.map((s) => s.suite).join(", ")}`);
     process.exit(1);
+}
 }
