@@ -33,6 +33,16 @@ about 82.9K in 6.7.0) because the upstream sync added content; the token-budget 
 
 ### Changed
 
+- **Plan executors synced to upstream v7.1.0 (#2744, #2630, #2642, #2342)**: `task-brief` prepends the plan header
+  (its Global Constraints bind every task) to each brief and ends the last task's brief at the next plan-level
+  heading; `sdd-workspace` claims workspaces atomically, disambiguates same-named plans and finds the workspace of
+  a plan file that was deleted mid-run; `task-start`, `task-done` and `review-package` run their helpers through
+  `bash` (survives stripped exec bits), `task-done` ledgers `exit 0 — <last line> (log: task-<N>-tests.log)`,
+  `review-package` lists full commit messages. The final review first runs the plan's closing-section checks, and the
+  final message lists "Deferred minors". Fork behaviour kept: task IDs must be alphanumeric (usage error, exit 2),
+  a fence hiding the requested task exits 4, and `sdd-repo` keeps its two separate not-a-repository messages.
+- **Tests**: `tests/sdd/test-sdd-upstream-parity.sh` and `tests/executing-plans/test-executing-plans-upstream-parity.sh`
+  run upstream's own v7.1.0 test files against these scripts (19 documented `KNOWN_DIVERGENCES`).
 - **`using-superpowers/references`**: `codex-tools.md`, `gemini-tools.md`, `hermes-tools.md` and `muse-tools.md` synced
   to upstream v7.1.0 (Gemini `write_todos` "when exposed", legacy `save_memory` row removed, Muse `read_skill`
   wording). Other upstream v7.1.0 changes (brainstorming, plan-executor helpers) are not adopted yet.

@@ -25,7 +25,7 @@ sdd="$(cd "$(dirname "$0")/../../subagent-driven-development/scripts" && pwd)"
 repo=$("${BASH:-bash}" "$sdd/sdd-repo" --with-commit)
 
 # Invoke via bash rather than direct exec: some extractors (Python zipfile)
-# strip Unix exec bits when unpacking marketplace packages (#2040).
+# strip Unix exec bits when unpacking marketplace packages (#2040, #2642).
 out=$("${BASH:-bash}" "$sdd/task-brief" "$plan" "$n")
 # Parse the trailing "wrote <path>: N lines" report robustly: strip only the
 # last ": N lines" suffix so colons inside the path survive, and join

@@ -85,7 +85,7 @@ if [[ $rc -eq 0 ]]; then pass "passing command exits 0"; else fail "passing comm
 if printf '%s\n' "$out" | grep -qF "$BASE"; then pass "tail of the passing output is printed"; else fail "tail of the passing output is printed"; fi
 base7=$(git rev-parse --short=7 "$BASE")
 if grep -qxF "# SDD ledger — plan: $PLAN" "$WS/progress.md"; then pass "ledger created with identity header"; else fail "ledger created with identity header"; fi
-if grep -qF "Task 1: complete (commits $base7..$base7, tests: git rev-parse HEAD → $BASE)" "$WS/progress.md"; then pass "completion line records range and result"; else fail "completion line records range and result"; fi
+if grep -qF "Task 1: complete (commits $base7..$base7, tests: git rev-parse HEAD → exit 0 — $BASE (log: task-1-tests.log))" "$WS/progress.md"; then pass "completion line records range and result"; else fail "completion line records range and result"; fi
 if printf '%s\n' "$out" | grep -qF "ledger: Task 1: complete"; then pass "completion line echoed to stdout"; else fail "completion line echoed to stdout"; fi
 
 # 5. second task appends; the header is written once
@@ -112,7 +112,7 @@ rc=$?
 set -e
 if [[ $rc -eq 0 ]]; then pass "empty-output command exits 0"; else fail "empty-output command exits 0 (got $rc)"; fi
 if grep -qF "Task 3: complete" "$WS/progress.md"; then pass "empty-output run recorded"; else fail "empty-output run recorded"; fi
-if grep -qF 'tests: true → (no output)' "$WS/progress.md"; then pass "empty output recorded as (no output)"; else fail "empty output recorded as (no output)"; fi
+if grep -qF 'tests: true → exit 0 (no output), log: task-3-tests.log' "$WS/progress.md"; then pass "empty output recorded with exit 0 and log filename"; else fail "empty output recorded as (no output)"; fi
 
 # 8. blank-lines-only output is also empty after filtering
 set +e
@@ -121,7 +121,7 @@ rc=$?
 set -e
 if [[ $rc -eq 0 ]]; then pass "blank-output command exits 0"; else fail "blank-output command exits 0 (got $rc)"; fi
 if grep -qF "Task 4: complete" "$WS/progress.md"; then pass "blank-output run recorded"; else fail "blank-output run recorded"; fi
-if grep -qE 'Task 4: complete.*→ \(no output\)' "$WS/progress.md"; then pass "blank output recorded as (no output)"; else fail "blank output recorded as (no output)"; fi
+if grep -qE 'Task 4: complete.*→ exit 0 \(no output\), log: task-4-tests.log' "$WS/progress.md"; then pass "blank output recorded with exit 0 and log filename"; else fail "blank output recorded as (no output)"; fi
 
 # 9. Alphanumeric task identifiers are accepted and kept intact in the ledger.
 set +e

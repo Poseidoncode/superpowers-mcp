@@ -167,12 +167,11 @@ Record BASE (`git rev-parse HEAD`) before dispatching — the review package
 and fix-round diffs need it.
 
 - **Task brief:** before dispatching an implementer, run this skill's
-  `bash scripts/task-brief PLAN_FILE TASK_ID` (or `scripts/task-brief.ps1 PLAN_FILE TASK_ID` on
+  `bash scripts/task-brief PLAN_FILE TASK_ID` (or `scripts/task-brief.ps1`, same arguments, on
   Windows PowerShell) by its absolute path, from the working tree you're
-  executing in — it extracts the task's full text to a uniquely named file
-  and prints the path. Compose the dispatch so the
-  brief stays the single source of
-  requirements. Your dispatch should contain: (1) one line on where this
+  executing in — it writes the plan header (Global Constraints bind every
+  task) and the task's full text to a uniquely named file and prints the path.
+  The brief is the single source of requirements. Your dispatch holds: (1) one line on where this
   task fits in the project; (2) the brief path, introduced as "read this
   first — it is your requirements, with the exact values to use verbatim";
   (3) interfaces and decisions from earlier tasks that the brief cannot
@@ -218,7 +217,7 @@ needed.
   `scripts/review-package.ps1 PLAN_FILE BASE HEAD` on Windows PowerShell) by
   its absolute path, from the working tree you're executing in, and pass the
   reviewer the file path
-  it prints (or, without bash: `git log --oneline`, `git diff --stat`,
+  it prints (or, without bash: `git log`, `git diff --stat`,
   and `git diff -U10` for the range, redirected to one uniquely named
   file). The output never enters your own context, and the reviewer sees
   the commit list, stat summary, and full diff with context in one Read

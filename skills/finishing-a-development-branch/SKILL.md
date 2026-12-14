@@ -170,8 +170,8 @@ tooling — its CLI if one is available, or the creation URL most forges
 print when you push — following the repo's PR template and conventions if
 present, and report the URL to your human partner.
 
-If the branch came from subagent-driven-development, append the plan
-ledger's deferred findings to the PR description before reporting the URL —
+If the branch came from subagent-driven-development or executing-plans, append
+the plan ledger's deferred findings to the PR description before reporting the URL —
 a "Deferred items" checklist carrying every ledger line tagged `minor
 (deferred)`, `parked`, or `Ruling:`, verbatim. Subagent-driven-development's
 Finish rule owns the details; the checklist must land here, where your human
