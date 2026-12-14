@@ -56,6 +56,7 @@ const SUITES = [
     "tests/run_test.js",
     "tests/client_truncation_test.js",
     "tests/token_budget_test.js",
+    "tests/version_consistency_test.js",
     "tests/skill_sections_test.js",
     "tests/scenario_routing_test.js",
     "tests/pipeline_catalog_test.js",
