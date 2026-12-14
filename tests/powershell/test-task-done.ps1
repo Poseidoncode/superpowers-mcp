@@ -66,7 +66,7 @@ Do task A1.
         $ledgerText = Get-Content -LiteralPath $ledger -Raw
         Assert-True ($ledgerText -match "(?m)^# SDD ledger — plan: ") "ledger created with identity header"
         $base7 = (& git rev-parse --short=7 $base).Trim()
-        Assert-True ($ledgerText -match [regex]::Escape("Task 1: complete (commits $base7..$base7, tests: git rev-parse HEAD → $base)")) "completion line records range and result"
+        Assert-True ($ledgerText -match [regex]::Escape("Task 1: complete (commits $base7..$base7, tests: git rev-parse HEAD → exit 0 — $base (log: task-1-tests.log))")) "completion line records range and result"
         Assert-True ($text -match [regex]::Escape("ledger: Task 1: complete")) "completion line echoed to stdout"
 
         # 5. second task appends; the header is written once
@@ -88,14 +88,14 @@ Do task A1.
         Assert-ExitCode $LASTEXITCODE 0 "empty-output command exits 0"
         $ledgerText4 = Get-Content -LiteralPath $ledger -Raw
         Assert-True ($ledgerText4 -match "Task 3: complete") "empty-output run recorded"
-        Assert-True ($ledgerText4 -match "→ \(no output\)") "empty output recorded as (no output)"
+        Assert-True ($ledgerText4 -match [regex]::Escape("→ exit 0 (no output), log: task-3-tests.log")) "empty output recorded with exit 0 and log filename"
 
         # 8. blank-lines-only output is also empty after filtering
         & $scriptPath $plan 4 $base -- $pwshBin -NoProfile -Command "Write-Output ''; Write-Output ''" > $null
         Assert-ExitCode $LASTEXITCODE 0 "blank-output command exits 0"
         $ledgerText5 = Get-Content -LiteralPath $ledger -Raw
         Assert-True ($ledgerText5 -match "Task 4: complete") "blank-output run recorded"
-        Assert-True ($ledgerText5 -match "Task 4: complete.*→ \(no output\)") "blank output recorded as (no output)"
+        Assert-True ($ledgerText5 -match "Task 4: complete.*→ exit 0 \(no output\), log: task-4-tests.log") "blank output recorded with exit 0 and log filename"
 
         # 9. Alphanumeric task IDs are accepted and preserved in the ledger.
         & $scriptPath $plan "A1" $base -- $pwshBin -NoProfile -Command "exit 0" > $null

@@ -93,13 +93,17 @@ if ($rc -ne 0) {
 }
 
 $last = Get-Content -LiteralPath $log | Where-Object { $_ -match '\S' } | Select-Object -Last 1
-if ([string]::IsNullOrWhiteSpace($last)) { $last = "(no output)" }
+if ([string]::IsNullOrWhiteSpace($last)) {
+    $result = "exit 0 (no output), log: task-$n-tests.log"
+} else {
+    $result = "exit 0 — $($last.TrimEnd("`r")) (log: task-$n-tests.log)"
+}
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 if (-not (Test-Path -LiteralPath $ledger -PathType Leaf)) {
     [System.IO.File]::WriteAllText($ledger, "# SDD ledger — plan: $plan" + [Environment]::NewLine, $utf8NoBom)
 }
 $base7 = (& git -C $repo rev-parse --short=7 "$base").Trim()
 $head7 = (& git -C $repo rev-parse --short=7 HEAD).Trim()
-$line = "Task ${n}: complete (commits $base7..$head7, tests: $cmd → $last)"
+$line = "Task ${n}: complete (commits $base7..$head7, tests: $cmd → $result)"
 [System.IO.File]::AppendAllText($ledger, $line + [Environment]::NewLine, $utf8NoBom)
 Write-Output "ledger: $line"

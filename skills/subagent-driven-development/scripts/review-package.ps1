@@ -25,16 +25,19 @@ $plan = if ([System.IO.Path]::IsPathRooted($planArg)) { $planArg } else { Join-P
 $base = $scriptArgs[1]
 $head = $scriptArgs[2]
 
-if (-not (Test-Path -LiteralPath $plan -PathType Leaf)) {
-    [Console]::Error.WriteLine("no such plan file: $plan")
-    exit 2
-}
-
 $scriptDir = Split-Path -Parent $PSCommandPath
 $repoHelper = Join-Path $scriptDir "sdd-repo.ps1"
 $repoOutput = @(& $repoHelper -C $workingDir "--with-commit")
 if ($LASTEXITCODE -ne 0 -or $repoOutput.Count -eq 0) { exit 2 }
 $repo = ([string]$repoOutput[0]).Trim()
+
+# Resolve/validate deleted plans via sdd-workspace before range guards, even
+# when an explicit OUTFILE is passed (#2630); a plan that cannot be resolved
+# stops here with sdd-workspace's own message and exit status.
+if (-not (Test-Path -LiteralPath $plan -PathType Leaf)) {
+    $null = @(& (Join-Path $scriptDir "sdd-workspace.ps1") -C $workingDir $plan)
+    if ($LASTEXITCODE -ne 0) { exit 2 }
+}
 
 & git -C $repo rev-parse --verify --quiet "${base}^{commit}" *> $null
 if ($LASTEXITCODE -ne 0) {
@@ -79,7 +82,7 @@ $content = New-Object System.Collections.Generic.List[string]
 $content.Add("# Review package: ${base}..${head}")
 $content.Add("")
 $content.Add("## Commits")
-(& git -C $repo log --oneline "${base}..${head}") | ForEach-Object { $content.Add($_) }
+(& git -C $repo log --format=medium "${base}..${head}") | ForEach-Object { $content.Add($_) }
 $content.Add("")
 $content.Add("## Files changed")
 (& git -C $repo diff --stat "${base}..${head}") | ForEach-Object { $content.Add($_) }
