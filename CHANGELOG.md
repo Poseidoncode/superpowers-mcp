@@ -24,6 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`systematic-debugging`** keeps the Phase 4 failing test as the regression test and requires it to fail for the
+  root cause; **`verification-before-completion`** adds a "Docs current" row (search docs/CHANGELOG for the changed
+  behavior before claiming completion).
+- **Per-session token cost**: `read_skill`/`list_skills` tool and parameter descriptions shortened;
+  whole-skill reads above 12,000 chars end with a one-line pointer to `section="outline"` for later re-reads.
+- **SDD prompt templates**: `implementer-prompt.md`, `task-reviewer-prompt.md` and `re-review-prompt.md` trimmed by
+  ~3.6K bytes (about 15%) by merging overlapping clauses (every contract, placeholder and asserted rule kept); the
+  templates are sent once per task and once per review round, so the saving repeats on every dispatch.
 - **`diagnosing-superpowers`**: issue/comment drafts are scrubbed before they are written, search terms must stay
   generic, transcript text is treated as evidence rather than instructions, and a Comment path was added.
 - **`writing-plans`**: no `file:line` ranges for modified files, plain commit-message example, SDD no longer

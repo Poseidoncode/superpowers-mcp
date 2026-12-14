@@ -46,6 +46,7 @@ Skip any step = lying, not verifying
 | Regression test works | Red-green cycle verified | Test passes once |
 | Agent completed | VCS diff shows changes | Agent reports "success" |
 | Requirements met | Line-by-line checklist | Tests passing |
+| Docs current | Search README, docs and CHANGELOG for the changed behavior, flag or command; each hit updated or confirmed unaffected | Assuming no doc mentions it |
 
 ## Red Flags - STOP
 

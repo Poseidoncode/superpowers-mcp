@@ -77,5 +77,9 @@ function callRead(skillNames) {
         assert.ok(!/^```dot[ \t]*\r?\n[ \t]*(strict\s+)?(di)?graph\b/m.test(texts[name]), `${name}: digraph fence leaked to client`);
     }
     assert.ok(texts["writing-skills"].includes('step1 [label="import fs"]'), "writing-skills anti-pattern example was stripped");
+    // Whole-skill reads of large skills end with a pointer to section-wise loading;
+    // small skills stay untouched.
+    assert.ok(texts["brainstorming"].includes('section="outline"'), "large skill lost its section-loading hint");
+    assert.ok(!texts["test-driven-development"].includes("Large skill:"), "small skill got a section-loading hint");
     console.log("token budget test passed");
 })().catch((e) => { console.error(e.message || e); process.exit(1); });

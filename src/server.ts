@@ -1301,12 +1301,15 @@ Use \`read_skill(skill_name)\` to inspect any skill before starting.`;
 // Tools
 // ---------------------------------------------------------------------------
 
+/** Whole-skill reads above this size end with a pointer to section-wise loading. */
+const WHOLE_SKILL_HINT_CHARS = 12000;
+
 server.setRequestHandler(ListToolsRequestSchema, async () => {
     return {
         tools: [
             {
                 name: "list_skills",
-                description: "List all available Superpowers skills with their names and descriptions. Use this to discover which skills are available before loading one.",
+                description: "List available Superpowers skills with their descriptions.",
                 inputSchema: {
                     type: "object",
                     properties: {},
@@ -1315,7 +1318,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             },
             {
                 name: "read_skill",
-                description: "Read a Superpowers skill by name. The skill content contains instructions, checklists, and patterns to follow. Read a skill before attempting the task it covers. Large skills can be loaded piecemeal: call with section=\"outline\" first, then load only the sections the current step needs.",
+                description: "Read a Superpowers skill (instructions, checklists, patterns) before attempting the task it covers. For large skills call with section=\"outline\" first, then load only the sections the current step needs.",
                 inputSchema: {
                     type: "object",
                     properties: {
@@ -1326,12 +1329,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
                         reference: {
                             type: "string",
                             description:
-                                'Optional. Name of one of the skill\'s reference documents (the "references/<name>.md" files a skill points to), e.g. "fix-loop". The skill body lists which references exist. Omit to read the skill itself.',
+                                'Optional. A reference document the skill points to ("references/<name>.md"), e.g. "fix-loop". Omit to read the skill itself.',
                         },
                         section: {
                             type: "string",
                             description:
-                                'Optional. Load only part of the skill to save tokens: "outline" returns the section list with sizes; a section slug from the outline (or several, comma-separated, e.g. "the-process,red-flags") returns just those sections. Omit to read the whole skill.',
+                                'Optional. "outline" lists sections with sizes; a slug from it (or several, comma-separated, e.g. "the-process,red-flags") returns just those. Omit for the whole skill.',
                         },
                     },
                     required: ["skill_name"],
@@ -1530,16 +1533,19 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 };
             }
 
-            const content = await withReferenceIndex(
-                skill.name,
-                skill.skillPath,
-                truncateSkillBodyForClient(await readSkillContentForClient(skill.skillPath))
-            );
+            const fullText = await readSkillContentForClient(skill.skillPath);
+            const content = await withReferenceIndex(skill.name, skill.skillPath, truncateSkillBodyForClient(fullText));
+            // Whole-skill reads of big skills are the costly case; a one-line pointer
+            // lets the model fetch only the sections it needs on later steps.
+            const sectionHint =
+                fullText.length > WHOLE_SKILL_HINT_CHARS
+                    ? `\n\n_(Large skill: ${fullText.length} chars, ${parseSkillSections(fullText).length} sections. To re-read part of it later, use section="outline", then only the sections you need.)_`
+                    : "";
             return {
                 content: [
                     {
                         type: "text",
-                        text: `# Skill: ${skill.name}\n\n${content}`,
+                        text: `# Skill: ${skill.name}\n\n${content}${sectionHint}`,
                     },
                 ],
             };

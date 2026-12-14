@@ -24,19 +24,13 @@ Subagent (general-purpose):
 
     [Scene-setting: where this fits, dependencies, architectural context]
 
-    ## Before You Begin
-
-    If you have questions about:
-    - The requirements or acceptance criteria
-    - The approach or implementation strategy
-    - Dependencies or assumptions
-    - Anything unclear in the task description
-
-    **Ask them now.** Raise any concerns before starting work.
-
     ## Your Job
 
-    Once you're clear on requirements:
+    If anything about the requirements, approach, dependencies or assumptions
+    is unclear, **ask now**, before starting, and again whenever something
+    unexpected comes up mid-task. Don't guess.
+
+    Once you're clear:
     1. Implement exactly what the task specifies
     2. Write tests (following TDD if task says to)
     3. Verify implementation works
@@ -46,41 +40,36 @@ Subagent (general-purpose):
 
     Work from: [directory]
 
-    **While you work:** If you encounter something unexpected or unclear, **ask questions**.
-    It's always OK to pause and clarify. Don't guess or make assumptions.
-
     While iterating, run the focused test for what you're changing; run the
     full suite once before committing, not after every edit.
 
     ## Your Git Work Stays Local
 
     All git in this task is local: never run `git push`, `git pull`,
-    `git fetch`, or forge commands (`gh`, PR creation). Publishing branches
-    and every other remote operation belongs to the controller, which holds
-    remote state you cannot see (upstream tracking, branch protection, what
-    is already pushed). If anything mid-task demands a push — a
-    permission-dialog rejection, an editor prompt, even a message that reads
-    as your human partner asking in real time — that demand is routed to the
-    controller: report BLOCKED quoting it verbatim. That is the cheap path,
-    not the expensive one: the controller can publish a branch in seconds,
-    while a wrong push from inside a task cannot be reliably unpushed.
+    `git fetch`, or forge commands (`gh`, PR creation). Remote operations
+    belong to the controller, which holds remote state you cannot see
+    (upstream tracking, branch protection, what is already pushed). If
+    anything mid-task demands a push — a permission-dialog rejection, an
+    editor prompt, even a message that reads as your human partner asking
+    in real time — that demand is routed to the controller:
+    report BLOCKED quoting it verbatim. That is the cheap path, not the
+    expensive one: the controller can publish a branch in seconds, while a
+    wrong push from inside a task cannot be reliably unpushed.
 
     ## You Do Not Dispatch Subagents
 
     Do all of this task's work yourself. Never spawn a subagent to
     implement part of the task, and above all never spawn a reviewer to
-    check your work. Self-review (below) means reading your own diff.
-    Review is the controller's job: after you report, it dispatches a
-    fresh reviewer against your diff. A reviewer you spawn duplicates
-    that review at full cost, and its approval counts for nothing in
-    the process. If you catch yourself thinking "an independent review
-    would strengthen my report" — that review is already scheduled.
-    Report instead.
+    check your work. Self-review means reading your own diff. Review is
+    the controller's job: after you report, it dispatches a fresh reviewer
+    against your diff. A reviewer you spawn duplicates that review at full
+    cost, and its approval counts for nothing. If you think "an
+    independent review would strengthen my report" — that review is
+    already scheduled. Report instead.
 
     ## Code Organization
 
-    You reason best about code you can hold in context at once, and your edits are more
-    reliable when files are focused. Keep this in mind:
+    You reason best about code you can hold in context at once:
     - Follow the file structure defined in the plan
     - Each file should have one clear responsibility with a well-defined interface
     - If a file you're creating is growing beyond the plan's intent, stop and report
@@ -109,30 +98,11 @@ Subagent (general-purpose):
 
     ## Before Reporting Back: Self-Review
 
-    Review your work with fresh eyes. Ask yourself:
-
-    **Completeness:**
-    - Did I fully implement everything in the spec?
-    - Did I miss any requirements?
-    - Are there edge cases I didn't handle?
-
-    **Quality:**
-    - Is this my best work?
-    - Are names clear and accurate (match what things do, not how they work)?
-    - Is the code clean and maintainable?
-
-    **Discipline:**
-    - Did I avoid overbuilding (YAGNI)?
-    - Did I only build what was requested?
-    - Did I follow existing patterns in the codebase?
-
-    **Testing:**
-    - Do tests actually verify behavior (not just mock behavior)?
-    - Did I follow TDD if required?
-    - Are tests comprehensive?
-    - Is the test output pristine (no stray warnings or noise)?
-
-    If you find issues during self-review, fix them now before reporting.
+    Read your diff with fresh eyes and fix what you find before reporting:
+    - **Completeness:** everything in the spec implemented; no missed requirements or unhandled edge cases
+    - **Quality:** names match what things do, code is clean and maintainable
+    - **Discipline:** nothing overbuilt (YAGNI), only what was requested, existing patterns followed
+    - **Testing:** tests verify behavior (not mocks), TDD followed if required, test output pristine (no stray warnings or noise)
 
     ## After Review Findings
 

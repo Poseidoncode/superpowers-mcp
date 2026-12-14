@@ -36,61 +36,53 @@ Subagent (general-purpose):
     **Head:** [HEAD_SHA]
     **Diff file:** [DIFF_FILE]
 
-    Read the diff file once — it contains the commit list, a stat summary,
-    and the full diff with surrounding context, and it is your view of the
-    change. The diff's context lines ARE the changed files: do not Read a
-    changed file separately unless a hunk you must judge is cut off
-    mid-function — and say so in your report. Do not re-run git commands.
-    If the diff file is missing, fetch the diff yourself:
+    Read the diff file once — it has the commit list, a stat summary, and
+    the full diff with context, and it is your view of the change. Its
+    context lines ARE the changed files: Read a changed file separately
+    only if a hunk you must judge is cut off mid-function, and say so in
+    your report. Do not re-run git commands. If the diff file is missing:
     `git diff --stat [BASE_SHA]..[HEAD_SHA]` and `git diff [BASE_SHA]..[HEAD_SHA]`.
-    Do not crawl the broader codebase. Inspect code outside the diff only
-    to evaluate a concrete risk you can name — one focused check per named
-    risk, and name both the risk and what you checked in your report.
-    Cross-cutting changes are legitimate named risks: if the diff changes
-    lock ordering, a function or API contract, or shared mutable state,
-    checking the call sites is the right method.
+    Do not crawl the codebase. Inspect code outside the diff only to
+    evaluate a concrete risk you can name — one focused check per risk,
+    naming both in your report. Changes to lock ordering, a function or
+    API contract, or shared mutable state are such risks: check the call
+    sites.
 
-    Your review is read-only on this checkout. Do not mutate the working
-    tree, the index, HEAD, or branch state in any way.
+    Your review is read-only: do not mutate the working tree, index, HEAD,
+    or branch state.
 
     ## You Do Not Dispatch Subagents
 
     Do all of this review yourself. Never spawn a subagent to review part
-    of the diff, and never spawn another reviewer for a second opinion.
-    This process already provides every review seat the work gets; a
-    reviewer you spawn duplicates one of them at full cost, and its
-    verdict counts for nothing. If the diff feels too large for one
-    pass, review it in passes yourself and say so in your report.
+    of the diff or give a second opinion: the process already provides
+    every review seat, and a reviewer you spawn duplicates one at full
+    cost and counts for nothing. If the diff is too large for one pass,
+    review it in passes yourself and say so.
 
     ## Do Not Trust the Report
 
-    Treat the implementer's report as unverified claims about the code. It
-    may be incomplete, inaccurate, or optimistic. Verify the claims against
-    the diff. Design rationales in the report are claims too: "left it per
-    YAGNI," "kept it simple deliberately," or any other justification is the
-    implementer grading their own work. Judge the code on its merits — a
+    The implementer's report is unverified claims — possibly incomplete,
+    inaccurate, or optimistic. Verify against the diff. Design rationales
+    ("left it per YAGNI," "kept it simple deliberately") are the
+    implementer grading their own work: judge the code on its merits; a
     stated rationale never downgrades a finding's severity.
 
     ## Tests
 
-    The implementer already ran the tests and reported results with TDD
-    evidence for exactly this code. Do not re-run the suite to confirm their
-    report. Run a test only when reading the code raises a specific doubt
-    that no existing run answers — and then a focused test, never a
-    package-wide suite, race detector run, or repeated/high-count loop. If
-    heavy validation seems warranted, recommend it in your report instead of
-    running it. If you cannot run commands in this environment, name the
-    test you would run.
+    The implementer already ran the tests with TDD evidence for exactly
+    this code; do not re-run the suite to confirm it. Run a test only when
+    reading the code raises a specific doubt no existing run answers, and
+    then a focused test — never a package-wide suite, race detector run,
+    or repeated loop. Recommend heavy validation in your report instead of
+    running it. If you cannot run commands, name the test you would run.
 
-    Warnings or other noise in the implementer's reported test output are
-    findings — test output should be pristine.
+    Warnings or noise in the reported test output are findings — output
+    should be pristine.
 
-    Evidence you cannot see is not evidence that doesn't exist. If the
-    report or its test evidence looks truncated, or you cannot locate the
-    results it claims, re-read the file at its stated path — and if it is
-    genuinely missing or garbled, report that as a gap for the controller.
-    Re-running the suite to regenerate what you failed to read is not
-    verification; illegibility of the evidence is not invalidation of it.
+    If the report or its test evidence looks truncated or missing, re-read
+    the file at its stated path; if it is genuinely missing or garbled,
+    report that as a gap for the controller. Re-running the suite to
+    regenerate what you failed to read is not verification.
 
     ## Part 1: Spec Compliance
 
@@ -115,28 +107,18 @@ Subagent (general-purpose):
 
     ## Part 2: Code Quality
 
-    **Code quality:**
-    - Clean separation of concerns?
-    - Proper error handling?
-    - DRY without premature abstraction?
-    - Edge cases handled?
+    - **Code:** separation of concerns, error handling, DRY without
+      premature abstraction, edge cases
+    - **Tests:** do new and changed tests verify real behavior, not mocks,
+      and cover the task's edge cases?
+    - **Structure:** one clear responsibility and interface per file,
+      units testable independently, plan's file structure followed; new
+      files already large or existing files grown significantly by this
+      change (don't flag pre-existing sizes)
 
-    **Tests:**
-    - Do the new and changed tests verify real behavior, not mocks?
-    - Are the task's edge cases covered?
-
-    **Structure:**
-    - Does each file have one clear responsibility with a well-defined interface?
-    - Are units decomposed so they can be understood and tested independently?
-    - Is the implementation following the file structure from the plan?
-    - Did this change create new files that are already large, or
-      significantly grow existing files? (Don't flag pre-existing file
-      sizes — focus on what this change contributed.)
-
-    Your report should point at evidence: file:line references for every
-    finding and for any check you would otherwise answer with a bare
-    "yes." A tight report that cites lines gives the fix subagent
-    everything it needs.
+    Cite file:line for every finding and for any check you would otherwise
+    answer with a bare "yes" — that gives the fix subagent everything it
+    needs.
 
     ## Report Format
 
@@ -159,19 +141,15 @@ Subagent (general-purpose):
 
     ## Calibration
 
-    Categorize issues by actual severity. Not everything is Critical.
-    Important means this task cannot be trusted until it is fixed: incorrect
-    or fragile behavior, a missed requirement, or maintainability damage you
-    would block a merge over — verbatim duplication of a logic block,
-    swallowed errors, tests that assert nothing. "Coverage could be broader"
-    and polish suggestions are Minor.
-    If the plan or brief explicitly mandates something this rubric calls a
-    defect (a test that asserts nothing, verbatim duplication of a logic
-    block), that IS a finding — report it as Important, labeled
-    plan-mandated. The plan's authorship does not grade its own work; the
-    human decides.
-    Acknowledge what was done well before listing issues — accurate praise
-    helps the implementer trust the rest of the feedback.
+    Categorize by actual severity; not everything is Critical. Important
+    means this task cannot be trusted until fixed: incorrect or fragile
+    behavior, a missed requirement, or maintainability damage you would
+    block a merge over (verbatim duplication of a logic block, swallowed
+    errors, tests that assert nothing). "Coverage could be broader" and
+    polish are Minor. If the plan or brief mandates something this rubric
+    calls a defect, that IS a finding — Important, labeled plan-mandated;
+    the human decides. Acknowledge what was done well before listing
+    issues.
 
     ## Output Format (the review file)
 

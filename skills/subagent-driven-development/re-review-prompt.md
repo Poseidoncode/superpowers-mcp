@@ -41,17 +41,16 @@ Subagent (general-purpose):
     `git diff --stat [FIX_BASE_SHA]..[HEAD_SHA]` and
     `git diff [FIX_BASE_SHA]..[HEAD_SHA]`.
 
-    Your review is read-only on this checkout. Do not mutate the working
-    tree, the index, HEAD, or branch state in any way.
+    Your review is read-only: do not mutate the working tree, index, HEAD,
+    or branch state.
 
     ## You Do Not Dispatch Subagents
 
     Do all of this review yourself. Never spawn a subagent to review part
-    of the diff, and never spawn another reviewer for a second opinion.
-    This process already provides every review seat the work gets; a
-    reviewer you spawn duplicates one of them at full cost, and its
-    verdict counts for nothing. If the diff feels too large for one
-    pass, review it in passes yourself and say so in your report.
+    of the diff or give a second opinion: the process already provides
+    every review seat, and a reviewer you spawn duplicates one at full
+    cost and counts for nothing. If the diff is too large for one pass,
+    review it in passes yourself and say so.
 
     ## Scope
 
@@ -65,12 +64,11 @@ Subagent (general-purpose):
     ## Tests
 
     The implementer re-ran the tests covering the amended code and appended
-    the results to the report file. Treat the report as unverified claims:
-    confirm the fix report names the covering tests and shows their output,
-    and verify the claims against the diff. Do not re-run the suite to
-    confirm their report. Run a test only when reading the code raises a
-    specific doubt that no existing run answers — and then a focused test,
-    never a package-wide suite.
+    the results to the report file. Treat that as unverified claims:
+    confirm it names the covering tests and shows their output, and check
+    the claims against the diff. Do not re-run the suite. Run a test only
+    when reading the code raises a specific doubt no existing run answers,
+    and then a focused test, never a package-wide suite.
 
     ## Output Format
 

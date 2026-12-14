@@ -174,6 +174,7 @@ You MUST complete each phase before proceeding to the next.
    - Automated test if possible
    - One-off test script if no framework
    - MUST have before fixing
+   - Keep it after the fix as the regression test: it must fail because of the root cause you found, not merely for the visible symptom
    - Use the `superpowers:test-driven-development` skill for writing proper failing tests
 
 2. **Implement Single Fix**
