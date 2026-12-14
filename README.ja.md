@@ -113,7 +113,7 @@ ChatWise、Cherry Studio は手動インポートが必要です。[デスクト
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["superpowers-mcp"]
   }
 }
 ```
@@ -127,6 +127,21 @@ ChatWise、Cherry Studio は手動インポートが必要です。[デスクト
   }
 }
 ```
+
+#### Windows（Node/NPM）
+
+Windows のパッケージランチャーは command shim のため、`setup --print-config` が生成する `cmd.exe` ラッパーを使用してください。
+
+```json
+{
+  "superpowers": {
+    "command": "cmd.exe",
+    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+  }
+}
+```
+
+Bun を使用する場合は `--print-config --bun` を実行してください。
 
 ---
 

@@ -113,7 +113,7 @@ Es la forma más sencilla, ya que resuelve las rutas automáticamente.
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["superpowers-mcp"]
   }
 }
 ```
@@ -127,6 +127,21 @@ Es la forma más sencilla, ya que resuelve las rutas automáticamente.
   }
 }
 ```
+
+#### Windows (Node/NPM)
+
+Los lanzadores de paquetes de Windows son shims de comandos; usa el envoltorio `cmd.exe` generado por `setup --print-config`.
+
+```json
+{
+  "superpowers": {
+    "command": "cmd.exe",
+    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+  }
+}
+```
+
+Para Bun, ejecuta `--print-config --bun`.
 
 ---
 

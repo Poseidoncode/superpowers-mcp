@@ -133,7 +133,13 @@ function runSuite(suite) {
         if (suite.endsWith(".sh")) {
             if (!BASH_BIN) return resolve(skipResult(suite, "no bash available"));
             cmd = BASH_BIN;
-            args = [suite];
+            // A non-login Git Bash inherits PowerShell's Windows PATH, where
+            // System32's find.exe/timeout.exe shadow GNU find/timeout. Login
+            // startup puts /usr/bin first, matching an actual interactive Git
+            // Bash session while the exec keeps the test on the selected script.
+            args = process.platform === "win32"
+                ? ["-lc", 'exec bash "$@"', "superpowers-test", suite]
+                : [suite];
         } else if (suite.endsWith(".ps1")) {
             // Caller guarantees HAVE_PWSH; kept explicit so the SKIP path
             // stays the only way a ps1 suite is not executed.
@@ -148,7 +154,14 @@ function runSuite(suite) {
         let spawnError = null;
         let timedOut = false;
         const child = spawn(cmd, args, { cwd: REPO_ROOT, stdio: ["ignore", "pipe", "pipe"] });
-        const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, 180000);
+        // This parity suite launches 300 Git Bash/sdd-workspace child processes
+        // in its collision checks; MSYS process startup can take over six minutes
+        // on Windows. Keep every other suite's 180-second hang guard unchanged.
+        const timeoutMs =
+            process.platform === "win32" && suite.endsWith("tests/sdd/test-sdd-upstream-parity.sh")
+                ? 600000
+                : 180000;
+        const timer = setTimeout(() => { timedOut = true; child.kill("SIGKILL"); }, timeoutMs);
         child.stdout.on("data", (d) => chunks.push(d));
         child.stderr.on("data", (d) => chunks.push(d));
         child.on("error", (err) => { spawnError = err; });
@@ -163,7 +176,7 @@ function runSuite(suite) {
                 return resolve({ suite, status: "FAIL", code: null, signal: null, error: spawnError.message, ms });
             }
             if (signal) {
-                console.error(`\n✗ ${suite} ${timedOut ? "timed out after 180s" : `killed by signal ${signal}`} — continuing so every suite still runs\n`);
+                console.error(`\n✗ ${suite} ${timedOut ? `timed out after ${timeoutMs / 1000}s` : `killed by signal ${signal}`} — continuing so every suite still runs\n`);
                 return resolve({ suite, status: "FAIL", code: status, signal, error: null, ms });
             }
             const code = status === null ? 1 : status;

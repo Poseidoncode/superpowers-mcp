@@ -113,7 +113,7 @@ Se preferir configurar manualmente, adicione as configurações abaixo ao seu ID
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["superpowers-mcp"]
   }
 }
 ```
@@ -127,6 +127,21 @@ Se preferir configurar manualmente, adicione as configurações abaixo ao seu ID
   }
 }
 ```
+
+#### Windows (Node/NPM)
+
+Os executores de pacotes do Windows são shims de comando; use o wrapper `cmd.exe` gerado por `setup --print-config`.
+
+```json
+{
+  "superpowers": {
+    "command": "cmd.exe",
+    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+  }
+}
+```
+
+Para Bun, execute `--print-config --bun`.
 
 ---
 

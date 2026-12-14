@@ -347,9 +347,16 @@ it("should emit clean desktop import JSON without modifying client files", () =>
     for (const bun of [false, true]) {
         const flags = [cli, "--print-config", ...(bun ? ["--bun"] : [])];
         const json = JSON.parse(execFileSync(process.execPath, flags, { encoding: "utf8" }));
-        assert.deepStrictEqual(json, { mcpServers: { superpowers: {
-            command: bun ? "bunx" : "npx", args: bun ? ["superpowers-mcp"] : ["-y", "superpowers-mcp"],
-        } } });
+        const expectedCommand = process.platform === "win32"
+            ? {
+                command: "cmd.exe",
+                args: ["/d", "/s", "/c", bun ? "bunx" : "npx", ...(bun ? ["superpowers-mcp"] : ["-y", "superpowers-mcp"])],
+            }
+            : {
+                command: bun ? "bunx" : "npx",
+                args: bun ? ["superpowers-mcp"] : ["-y", "superpowers-mcp"],
+            };
+        assert.deepStrictEqual(json, { mcpServers: { superpowers: expectedCommand } });
     }
     // Verify fail-closed defense against conflicting flags in both out/setup.js and out/server.js
     const serverCli = path.join(__dirname, "../out/server.js");
@@ -1143,6 +1150,49 @@ it("should correctly resolve paths for macOS, Windows, Linux", () => {
 
         const cursorConfig = JSON.parse(fs.readFileSync(results[0].path, "utf8"));
         assert.strictEqual(cursorConfig.mcpServers.superpowers.command, "npx");
+
+        // Windows package-manager shims are .cmd/.ps1 files and cannot be
+        // spawned directly by Node/MCP clients that preserve stdio with
+        // shell:false. Exercise the exact generated command with a fake npx.cmd
+        // so this remains hermetic and never downloads a package.
+        {
+            const { spawnSync } = require("child_process");
+            const winHome = path.join(tmpDir, "windows home");
+            const fakeBin = path.join(tmpDir, "fake npm bin");
+            fs.mkdirSync(winHome, { recursive: true });
+            fs.mkdirSync(fakeBin, { recursive: true });
+            const winInstalled = await runSetup({
+                platform: "win32",
+                homeDir: winHome,
+                appData: path.join(winHome, "AppData", "Roaming"),
+                localAppData: path.join(winHome, "AppData", "Local"),
+                target: "cursor",
+            });
+            const winEntry = JSON.parse(fs.readFileSync(winInstalled[0].path, "utf8")).mcpServers.superpowers;
+            assert.deepStrictEqual(winEntry, {
+                command: "cmd.exe",
+                args: ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"],
+            });
+            assert.strictEqual((await runSetup({
+                platform: "win32",
+                homeDir: winHome,
+                appData: path.join(winHome, "AppData", "Roaming"),
+                localAppData: path.join(winHome, "AppData", "Local"),
+                target: "cursor",
+            }))[0].status, "up-to-date");
+            if (process.platform === "win32") {
+                fs.writeFileSync(path.join(fakeBin, "npx.cmd"), "@echo off\r\necho %*\r\n");
+                const launched = spawnSync(winEntry.command, winEntry.args, {
+                    encoding: "utf8",
+                    env: { ...process.env, PATH: `${fakeBin}${path.delimiter}${process.env.PATH || ""}` },
+                });
+                assert.strictEqual(launched.error, undefined, launched.error?.message);
+                assert.strictEqual(launched.status, 0, launched.stderr);
+                assert.strictEqual(launched.stdout.trim(), "-y superpowers-mcp");
+            }
+            console.log("  ✅ PASS: Windows setup emits a directly spawnable npx wrapper command");
+            passed++;
+        }
 
         // Test alias windsurf -> devin
         const devinRes = await runSetup({

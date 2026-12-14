@@ -113,7 +113,7 @@ ChatWise, Cherry Studio는 수동 가져오기가 필요합니다. [데스크톱
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["superpowers-mcp"]
   }
 }
 ```
@@ -127,6 +127,21 @@ ChatWise, Cherry Studio는 수동 가져오기가 필요합니다. [데스크톱
   }
 }
 ```
+
+#### Windows (Node/NPM)
+
+Windows 패키지 실행기는 command shim이므로 `setup --print-config`가 생성하는 `cmd.exe` 래퍼를 사용하세요.
+
+```json
+{
+  "superpowers": {
+    "command": "cmd.exe",
+    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+  }
+}
+```
+
+Bun은 `--print-config --bun`으로 생성하세요.
 
 ---
 

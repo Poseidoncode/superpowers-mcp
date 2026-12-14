@@ -2341,6 +2341,29 @@ export interface SetupOptions {
     target?: string | null;
 }
 
+export interface ServerLaunchCommand {
+    command: string;
+    args: string[];
+}
+
+function serverLaunchCommand(platform: string, useBun: boolean): ServerLaunchCommand {
+    const runner = useBun ? "bunx" : "npx";
+    const packageArgs = useBun ? ["superpowers-mcp"] : ["-y", "superpowers-mcp"];
+    if (platform === "win32") {
+        // npm/bunx install as .cmd/.ps1 shims on Windows. A .cmd file cannot be
+        // spawned directly by Node without shell:true, while MCP clients must
+        // preserve stdio and therefore normally use shell:false.
+        return {
+            command: "cmd.exe",
+            args: ["/d", "/s", "/c", runner, ...packageArgs],
+        };
+    }
+    return {
+        command: runner,
+        args: packageArgs,
+    };
+}
+
 export interface SetupResult {
     target: string;
     name: string;
@@ -2362,9 +2385,7 @@ export async function runSetup(options: SetupOptions = {}): Promise<SetupResult[
     const useBun = !!options.bun;
     const explicitTarget = options.target ? options.target.toLowerCase() : null;
 
-    const cmd = useBun ? "bunx" : "npx";
-    // bunx takes no -y flag: passing one makes it look up a "-y" package and fail.
-    const args = useBun ? ["superpowers-mcp"] : ["-y", "superpowers-mcp"];
+    const { command: cmd, args } = serverLaunchCommand(platform, useBun);
 
     const results: SetupResult[] = [];
 
@@ -2559,10 +2580,11 @@ export async function runSetupCli(argv = process.argv.slice(2)): Promise<void> {
             process.exitCode = 1;
             return;
         }
-        console.log(JSON.stringify({ mcpServers: { superpowers: {
-            command: options.bun ? "bunx" : "npx",
-            args: options.bun ? ["superpowers-mcp"] : ["-y", "superpowers-mcp"],
-        } } }, null, 2));
+        console.log(JSON.stringify({
+            mcpServers: {
+                superpowers: serverLaunchCommand(os.platform(), !!options.bun),
+            },
+        }, null, 2));
         return;
     }
 

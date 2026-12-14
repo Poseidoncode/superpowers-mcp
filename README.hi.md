@@ -113,7 +113,7 @@ ChatWise और Cherry Studio में मैन्युअल इम्पो
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["superpowers-mcp"]
   }
 }
 ```
@@ -127,6 +127,21 @@ ChatWise और Cherry Studio में मैन्युअल इम्पो
   }
 }
 ```
+
+#### Windows (Node/NPM)
+
+Windows पैकेज लॉन्चर command shim होते हैं; `setup --print-config` द्वारा बनाया गया `cmd.exe` wrapper इस्तेमाल करें।
+
+```json
+{
+  "superpowers": {
+    "command": "cmd.exe",
+    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+  }
+}
+```
+
+Bun के लिए `--print-config --bun` चलाएँ।
 
 ---
 

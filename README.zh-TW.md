@@ -113,12 +113,12 @@ ChatWise 與 Cherry Studio 需手動匯入，請見[桌面版匯入指南](docs/
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["superpowers-mcp"]
   }
 }
 ```
 
-#### 使用 Node/NPM
+#### 使用 Node/NPM（macOS / Linux）
 ```json
 {
   "superpowers": {
@@ -127,6 +127,21 @@ ChatWise 與 Cherry Studio 需手動匯入，請見[桌面版匯入指南](docs/
   }
 }
 ```
+
+#### Windows（Node/NPM）
+
+Windows 上的套件執行器通常是 command shim；請使用 `setup --print-config` 產生的 `cmd.exe` 包裝：
+
+```json
+{
+  "superpowers": {
+    "command": "cmd.exe",
+    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+  }
+}
+```
+
+若使用 Bun，請執行 `--print-config --bun`；輸出會保留 `cmd.exe` 包裝，並將內層命令改為 `bunx superpowers-mcp`。
 
 ---
 
