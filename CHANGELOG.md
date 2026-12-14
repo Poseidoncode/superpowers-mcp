@@ -61,6 +61,9 @@ about 82.9K in 6.7.0) because the upstream sync added content; the token-budget 
 - **PowerShell helpers** (`task-brief.ps1`, `sdd-workspace.ps1`, `review-package.ps1`, `task-done.ps1`) were ported by hand to
   the same behaviour (plan header, closing-heading stop, atomic workspace claim, deleted-plan recovery, new ledger
   format). They were **not executed** when written (no `pwsh` locally); the first run is the Windows CI job.
+- **Upstream baseline** (`tests/upstream-sync-baseline.json`) re-recorded at obra/superpowers v7.1.0 (`522986d`). Not adopted:
+  the new SDD references `preflight.md`, `resuming.md` and `cannot-verify.md` (the fork splits SDD differently);
+  the drift report lists them as new upstream files.
 - **Tests**: `tests/sdd/test-sdd-upstream-parity.sh` and `tests/executing-plans/test-executing-plans-upstream-parity.sh`
   run upstream's own v7.1.0 test files against these scripts (19 documented `KNOWN_DIVERGENCES`).
 - **`using-superpowers/references`**: `codex-tools.md`, `gemini-tools.md`, `hermes-tools.md` and `muse-tools.md` synced
