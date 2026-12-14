@@ -188,6 +188,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 - **Node 20 이상 필요**(설치 환경에 대한 호환성 깨짐): Node 18이 지원 종료되어 `engines.node`를 `>=20`으로 올렸습니다. npm의 engine 검사는 Node 18을 거부하며, CI는 Node 20과 22로 실행됩니다.
 - **upstream obra/superpowers v7.1.0 동기화**: 더 안전한 worktree 생성(`START_HEAD` 확인, zsh에서 `PATH`를 덮어쓰던 문제 수정), `main`/`master`의 브랜치 가드, 커밋된 적 없는 파일이 있으면 worktree 정리 차단, `diagnosing-superpowers` 초안의 사전 스크러빙, `review-package`/`task-done`이 BASE/HEAD를 커밋으로 확인할 수 있어야 하도록 요구.
+- **`brainstorming` 재작성(upstream v7.1.0)**: 질문을 줄이고(결과물을 바꾸는 답일 때만 질문), 먼저 프로젝트를 살펴보며, 한 메시지로 보여 줄 수 있는 변경에는 설계 문서와 계획을 생략합니다. **동작 변경**: 이전의 Planning-Handoff Review와 3경로 분기는 제거되었습니다.
 - **세션당 비용 절감**: `list_skills`/`read_skill` 설명을 줄이고, 큰 스킬을 전체 읽을 때 끝에 `section="outline"` 안내를 붙였으며, subagent-driven-development 프롬프트 템플릿을 약 15% 줄였습니다. 전체 기능 개발 파이프라인은 약 8.92만 자(약 2.23만 토큰)를 불러오며, 8.29만 자에서 늘어난 것은 upstream 동기화로 내용이 추가되었기 때문입니다.
 - **더 빠른 테스트**: `npm test`가 스위트를 동시에 실행합니다(로컬에서 약 50초에서 약 31초로; `--serial`과 `--jobs N`으로 재정의 가능). README 배지나 `package-lock.json`이 `package.json` 버전과 어긋나면 실패하는 새 테스트도 추가했습니다.
 - 범위와 제한은 [SECURITY.md](SECURITY.md)를 참고하세요.

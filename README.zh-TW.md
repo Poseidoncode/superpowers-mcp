@@ -188,6 +188,7 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 - **需要 Node 20 或更新版本**（對安裝環境是不相容變更）：`engines.node` 改為 `>=20`，因為 Node 18 已終止維護。npm 的 engine 檢查會拒絕 Node 18；CI 以 Node 20 與 22 執行。
 - **同步 upstream obra/superpowers v7.1.0**：更安全的 worktree 建立（`START_HEAD` 檢查、修正 zsh 中覆蓋 `PATH` 的問題）、`main`/`master` 上的分支防護、含從未提交檔案時阻擋 worktree 清理、`diagnosing-superpowers` 草稿先經過清除，以及 `review-package`/`task-done` 現在要求 BASE/HEAD 必須能解析為 commit。
+- **`brainstorming` 改寫（upstream v7.1.0）**：少問問題（只問會改變結果的）、先自己查專案，一則訊息講得完的改動不再寫設計文件和計畫。**行為變更**：先前的 Planning-Handoff Review 與三路徑分流已移除。
 - **每個工作階段更省**：縮短 `list_skills`/`read_skill` 的說明；讀取大型技能全文時結尾會提示改用 `section="outline"`；subagent-driven-development 的 prompt 範本縮小約 15%。完整功能開發流水線現在約載入 8.92 萬字元（約 2.23 萬 token），比 8.29 萬多，是因為 upstream 同步新增了內容。
 - **更快的測試**：`npm test` 並行執行各測試組（本機約從 50 秒降到約 31 秒；可用 `--serial` 與 `--jobs N` 覆寫），並新增測試，當 README 徽章或 `package-lock.json` 與 `package.json` 的版本不一致時會失敗。
 - 範圍與限制請見 [SECURITY.md](SECURITY.md)。
