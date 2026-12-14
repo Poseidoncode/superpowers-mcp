@@ -54,6 +54,8 @@ const HAVE_PWSH = havePwsh();
 const SUITES = [
     // Slowest suite (~30s of server start-up waits) first, so concurrent runs overlap it with the rest.
     "tests/brainstorming/test-start-server-env-hosts.sh",
+    "tests/brainstorming/test-start-server-upstream-parity.sh",
+    "tests/brainstorming/test-helper-upstream-parity.js",
     "tests/edge_cases_test.js",
     "tests/guide_sections_test.js",
     "tests/run_test.js",

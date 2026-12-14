@@ -33,6 +33,15 @@ about 82.9K in 6.7.0) because the upstream sync added content; the token-budget 
 
 ### Changed
 
+- **Visual companion synced to upstream v7.1.0 (#2756, #2738)**: `helper.js` makes non-native `[data-choice]` elements
+  keyboard-operable (`role="button"`, `tabindex="0"`, `aria-pressed`, Enter/Space) and `frame-template.html` gains
+  `:focus-visible` outlines and vertically stacked `.card-image` children; `start-server.sh` rejects a flag with no value
+  (`require_flag_value`) and runs in the foreground inside Cursor's agent shell (which reaps detached children);
+  `visual-companion.md` documents Cursor and passes the session directory to `stop-server`. Fork behaviour kept:
+  cookie-based WebSocket auth, DOM-built tombstone, `helper.js` calling `toggleSelect` itself (no inline `onclick`).
+  The PowerShell start script is unchanged (no Cursor auto-foreground there).
+- **Tests**: `tests/brainstorming/test-start-server-upstream-parity.sh` and `test-helper-upstream-parity.js` run upstream's
+  own v7.1.0 tests against these files (6 documented known divergences in the helper test).
 - **Plan executors synced to upstream v7.1.0 (#2744, #2630, #2642, #2342)**: `task-brief` prepends the plan header
   (its Global Constraints bind every task) to each brief and ends the last task's brief at the next plan-level
   heading; `sdd-workspace` claims workspaces atomically, disambiguates same-named plans and finds the workspace of
