@@ -22,6 +22,7 @@ const assert = require("assert");
 const crypto = require("crypto");
 const fs = require("fs");
 const http = require("http");
+const net = require("net");
 const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
@@ -579,6 +580,36 @@ async function run() {
       await waitForClose(rb);
       report("key rotates without a token file",
           raInfo.url.split("key=")[1] !== rbInfo.url.split("key=")[1]);
+
+      // 14. A preferred port that cannot be bound falls back to another port
+      // instead of exiting. EADDRINUSE is exercised end-to-end below; EACCES
+      // (Windows excluded port ranges, not reproducible on other platforms) is
+      // covered through the shared predicate.
+      const { isPortFallbackError } = require(SERVER_CJS);
+      report("EADDRINUSE and EACCES trigger the port fallback",
+          isPortFallbackError({ code: "EADDRINUSE" }) &&
+          isPortFallbackError({ code: "EACCES" }));
+      report("other bind errors do not trigger the port fallback",
+          !isPortFallbackError({ code: "EADDRNOTAVAIL" }) &&
+          !isPortFallbackError(new Error("boom")) && !isPortFallbackError(null));
+      const blocker = net.createServer();
+      await new Promise((resolve, reject) => {
+        blocker.once("error", reject);
+        blocker.listen(0, "127.0.0.1", resolve);
+      });
+      const blockedPort = blocker.address().port;
+      try {
+        const fbDir = fs.mkdtempSync(path.join(os.tmpdir(), "bsfallback."));
+        allDirs.push(fbDir);
+        const fb = track(startServer(fbDir, { BRAINSTORM_PORT: String(blockedPort) }));
+        const fbInfo = await waitForServerInfo(fbDir);
+        fb.kill();
+        await waitForClose(fb);
+        report("busy preferred port falls back to another port",
+            Number.isInteger(fbInfo.port) && fbInfo.port !== blockedPort);
+      } finally {
+        blocker.close();
+      }
     } finally {
       // Never orphan servers or leak temp dirs on any failure path.
       for (const c of liveServers) {

@@ -146,6 +146,12 @@ function preferredPort() {
   }
   return randomPort();
 }
+// A failed bind that a different port can fix. EADDRINUSE: the port is taken.
+// EACCES: Windows (Hyper-V/WinNAT) reserves excluded dynamic port ranges and
+// reports binds inside them as "permission denied" rather than "in use".
+function isPortFallbackError(err) {
+  return !!err && (err.code === 'EADDRINUSE' || err.code === 'EACCES');
+}
 let PORT = preferredPort();
 function isLoopbackHost(value) {
   const host = String(value).trim().replace(/^\[|\]$/g, '').toLowerCase();
@@ -1251,7 +1257,8 @@ function startServer() {
   }
 
   // If the preferred port is already taken (e.g. a previous server is still
-  // alive), fall back to a random port once instead of failing.
+  // alive) or unbindable (Windows excluded port range), fall back to a random
+  // port once instead of failing.
   let triedFallback = false;
 
   function onListen() {
@@ -1282,9 +1289,9 @@ function startServer() {
   }
 
   server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE' && !triedFallback) {
+    if (isPortFallbackError(err) && !triedFallback) {
       if (tokenSource === 'env') {
-        console.error('Server failed to bind: preferred port is in use and BRAINSTORM_TOKEN is set; refusing fallback with explicit token');
+        console.error('Server failed to bind: preferred port is unavailable and BRAINSTORM_TOKEN is set; refusing fallback with explicit token');
         process.exit(1);
       }
       triedFallback = true;
@@ -1307,6 +1314,7 @@ module.exports = {
   encodeFrame,
   decodeFrame,
   browserLauncherForPlatform,
+  isPortFallbackError,
   OPCODES,
   MAX_FRAME_PAYLOAD_BYTES
 };
