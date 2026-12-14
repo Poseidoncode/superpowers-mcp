@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![संस्करण](https://img.shields.io/badge/version-6.8.0-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![संस्करण](https://img.shields.io/badge/version-7.1.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![लाइसेंस](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 यह दस्तावेज़ Superpowers skills लाइब्रेरी और स्वायत्त वर्कफ़्लो सिस्टम को एक स्वतंत्र, उच्च-प्रदर्शन और सुरक्षित **Model Context Protocol (MCP)** सर्वर के रूप में पैकेज करने की जानकारी और उपयोग निर्देशों का सारांश है।
@@ -185,13 +185,14 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 हाल के अपडेट
 
-### v6.8.0 (नवीनतम)
+### v7.1.1 (नवीनतम)
 
 - **Node 20 या उससे नया ज़रूरी है** (इंस्टॉलेशन के लिए असंगत बदलाव): Node 18 का सपोर्ट समाप्त हो चुका है, इसलिए `engines.node` अब `>=20` है। npm की engine जाँच Node 18 को अस्वीकार करती है; CI Node 20 और 22 पर चलता है।
 - **upstream obra/superpowers v7.1.0 सिंक**: ज़्यादा सुरक्षित worktree निर्माण (`START_HEAD` जाँच, zsh में `PATH` को ओवरराइट करने वाली समस्या का सुधार), `main`/`master` पर ब्रांच गार्ड, कभी कमिट न हुई फ़ाइलें होने पर worktree क्लीनअप रुकना, `diagnosing-superpowers` के ड्राफ़्ट लिखने से पहले स्क्रब होना, और `review-package`/`task-done` में अब BASE/HEAD का commit के रूप में resolve होना ज़रूरी है।
 - **`brainstorming` दोबारा लिखा गया (upstream v7.1.0)**: कम सवाल पूछता है (केवल तब जब जवाब से बनने वाली चीज़ बदले), पहले प्रोजेक्ट देखता है, और एक संदेश में समा जाने वाले बदलाव के लिए डिज़ाइन दस्तावेज़ और प्लान छोड़ देता है। **व्यवहार में बदलाव**: पहले की Planning-Handoff Review और तीन-रास्ते वाला राउटर हटा दिए गए हैं।
 - **प्रति सत्र कम लागत**: `list_skills`/`read_skill` के विवरण छोटे किए गए, बड़े स्किल को पूरा पढ़ने पर अंत में `section="outline"` का संकेत जुड़ता है, और subagent-driven-development के प्रॉम्प्ट टेम्पलेट लगभग 15% छोटे हुए। पूरा फ़ीचर पाइपलाइन अब लगभग 89.2 हज़ार अक्षर (≈ 22.3 हज़ार टोकन) लोड करता है, जो 82.9 हज़ार से अधिक है क्योंकि upstream सिंक ने सामग्री जोड़ी।
 - **तेज़ टेस्ट**: `npm test` अब सूट्स को समानांतर चलाता है (लोकल पर लगभग 50 सेकंड से लगभग 31 सेकंड; `--serial` और `--jobs N` से बदला जा सकता है), और एक नया टेस्ट तब फ़ेल होता है जब README बैज या `package-lock.json` का वर्शन `package.json` से मेल नहीं खाता।
+- **संस्करण क्रमांकन**: `major.minor` उस upstream obra/superpowers रिलीज़ का अनुसरण करता है जिससे यह fork सिंक है; अंतिम संख्या इस fork का अपना रिलीज़ काउंटर है (7.1.1 = upstream v7.1.0 पर पहला रिलीज़)। 6.7.0 तक स्वतंत्र क्रमांकन था।
 - दायरा और सीमाएँ जानने के लिए [SECURITY.md](SECURITY.md) देखें।
 
 ### v6.7.0

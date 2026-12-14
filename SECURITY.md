@@ -6,7 +6,7 @@ The following versions of Superpowers MCP are currently supported with security 
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 6.8.x   | :white_check_mark: |
+| 7.1.x   | :white_check_mark: |
 | 6.7.x   | :white_check_mark: |
 | 6.6.x   | :white_check_mark: |
 | 6.5.x   | :white_check_mark: |
@@ -113,7 +113,7 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
 - **Initial Assessment**: Within 7 days
 - **Fix Released**: Within 30 days (depending on severity)
 
-## v6.8.0 — Upstream v7.1.0 Sync, Node 20 Minimum & Test Runner (2026-12-15)
+## v7.1.1 — Upstream v7.1.0 Sync, Node 20 Minimum & Test Runner (2026-12-15)
 
 > **Scope and status:** review of the changes since v6.7.0 only. **Not** a full-project security audit; no soak,
 > cross-platform or penetration testing was done. `pwsh` was not available, so `tests/powershell/*` were not

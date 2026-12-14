@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [6.8.0] - 2026-12-15
+> **Versioning:** `major.minor` follows the upstream obra/superpowers release this fork is synced to; the last number is
+> this fork's own release counter for that upstream version and restarts at 1 when upstream's major or minor changes.
+> 7.1.1 is the first release synced to upstream v7.1.0. Upstream patch releases are not tracked in the version number,
+> and fork-only breaking changes cannot use the major number, so they are flagged in these notes. Versions up to 6.7.0
+> used the earlier independent numbering.
+
+## [7.1.1] - 2026-12-15
 
 Upstream sync (obra/superpowers v7.1.0 safety and authoring fixes), leaner tool descriptions and SDD prompt
 templates, a faster test run, and a **Node 20 minimum**. Breaking for installs: `engines.node` is now `>=20`, so Node 18
