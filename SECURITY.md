@@ -118,8 +118,9 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
 > **Scope and status:** review of the changes since v6.7.0 only. **Not** a full-project security audit; no soak,
 > cross-platform or penetration testing was done. `pwsh` was not available, so `tests/powershell/*` were not
 > run locally, and the Node 20 / Windows CI matrix had not run when this entry was written. Local checks ran on
-> Node 26: `npm run typecheck`, `npm test` (24 of 31 suites passed, the 7 PowerShell suites skipped) and
-> `npm audit` (0 vulnerabilities). No vulnerability in shipped runtime code was found or fixed in this change.
+> Node 26: `npm run typecheck`, `npm test` (28 of 35 suites passed, the 7 PowerShell suites skipped) and
+> `npm audit` (0 vulnerabilities). The PowerShell ports of the plan-executor helpers (`task-brief.ps1`,
+> `sdd-workspace.ps1`, `review-package.ps1`, `task-done.ps1`) were written by hand and have **never been executed**. No vulnerability in shipped runtime code was found or fixed in this change.
 
 - **Changed: Node 18 is no longer supported.** `engines.node` is `>=20`, the esbuild target is `node20` and CI runs
   Node 20 and 22. Node 18 is end-of-life and no longer receives runtime security fixes; running this server on it is
@@ -136,6 +137,23 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
   instructions; `finishing-a-development-branch` keeps a worktree when never-committed files exist. These are
   behavioural and input-validation changes in text and scripts we ship; they were exercised by the existing shell
   tests, not by a new security test.
+- **Changed: plan-executor helpers** (`task-brief`, `sdd-workspace`, `task-start`, `task-done`, `review-package`,
+  shell and PowerShell). `sdd-workspace` now claims a per-plan workspace directory atomically (a staged
+  `.plan-path.<pid>` marker linked into place, never overwriting an existing marker) and can resolve the workspace of a
+  plan file that was deleted mid-run from that marker; `task-brief` copies the plan header into each brief and serves a
+  cached brief when the plan is gone; the helpers are invoked through `bash` so stripped exec bits do not matter. They
+  keep the fork's guards: alphanumeric task IDs only, outside-a-repository refusal, and exit 4 when an unclosed code
+  fence hides the requested task. Upstream's own v7.1.0 shell tests run against them
+  (`*-upstream-parity.sh`, 19 documented known divergences); the PowerShell versions have no equivalent run.
+- **Changed: Visual Companion** (`brainstorming/scripts`). `start-server.sh` rejects a flag that has no value and
+  runs in the foreground inside Cursor's agent shell; `helper.js` makes non-native `[data-choice]` elements
+  keyboard-operable and replaces an `instanceof Element` check with a `closest` duck-type check. The loopback-only
+  binding, the session key and cookie authentication are unchanged. Upstream's start-server and helper tests run
+  against these files; 6 helper assertions about the fork's cookie-based WebSocket URL, DOM-built tombstone and
+  click handling are listed as known divergences, not passes.
+- **Changed: `brainstorming` skill text** was replaced by upstream v7.1.0's rewrite (fewer questions; no design doc or
+  plan for a change that fits in one message). This is a behaviour change in model instructions, not in server code;
+  it removes the earlier Planning-Handoff Review.
 - **Changed: test runner.** `scripts/run-tests.js` starts suites concurrently with `spawn` and fixed argument
   lists taken from its own suite list; no external input reaches the command line. Each suite keeps its 180-second
   timeout. It is a development tool and is not part of the published bundle's runtime path.
