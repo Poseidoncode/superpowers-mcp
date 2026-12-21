@@ -116,8 +116,9 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
 ## v7.1.2 — Setup Bundle, Brainstorming Launcher & Routing Fixes (2026-12-22)
 
 > **Scope and status:** review of the changes since v7.1.1 only. **Not** a full-project security audit. The
-> `tests/powershell/*` suites were skipped locally (no `pwsh`), so the PowerShell launcher change (retry on
-> `UnauthorizedAccessException`) has **not been executed**. Local checks on macOS: `npm run typecheck` and `npm test`.
+> `tests/powershell/*` suites were skipped locally (no `pwsh`); they ran only in CI on `windows-latest` (Node 20 and
+> 22), where they all passed after the Windows fixes in this release. The PowerShell launcher's
+> `UnauthorizedAccessException` retry is not covered by a test. Local checks on macOS: `npm run typecheck` and `npm test`.
 
 - **Changed: generated client configuration pins the package version** (`superpowers-mcp@<version>`, npx with
   `--prefer-offline`, or `bunx`). A pinned version stops a later malicious or broken release from being picked up
