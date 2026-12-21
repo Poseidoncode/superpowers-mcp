@@ -504,7 +504,9 @@ async function run() {
             new Promise((r) => server.on("close", r)),
             new Promise((r) => setTimeout(r, 3000)),
         ]);
-        report(
+        // Windows terminates the process on SIGTERM without running handlers, so
+        // graceful-shutdown cleanup can only be asserted on POSIX platforms.
+        if (process.platform !== "win32") report(
             "signal shutdown clears stale readiness state",
             !fs.existsSync(path.join(sessionDir, "state", "server-info")) &&
                 !fs.existsSync(path.join(sessionDir, "state", "server.pid")) &&
@@ -639,6 +641,7 @@ async function run() {
     // 15. A slow graceful shutdown may leave the process alive after SIGTERM.
     // Its launcher identity must remain available until the exit callback runs,
     // otherwise stop-server.sh cannot safely escalate a stuck process.
+    if (process.platform !== "win32") {
     const graceDir = fs.mkdtempSync(path.join(os.tmpdir(), "bsgrace."));
     const grace = startServer(graceDir);
     let heldSocket = null;
@@ -680,6 +683,7 @@ async function run() {
         await waitForClose(grace);
       }
       fs.rmSync(graceDir, { recursive: true, force: true });
+    }
     }
 
     if (serverStderr.trim()) {

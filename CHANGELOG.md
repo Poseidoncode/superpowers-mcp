@@ -42,7 +42,10 @@ Setup, brainstorming-companion and routing fixes. No change to tool names, schem
   pending. `/health` no longer counts as activity, so polling it cannot defeat the idle shutdown, and a screen
   over 5 MiB now logs why it was skipped.
 - `SkillsManager` falls back to the 1-second cache revalidation interval when it cannot watch every skill directory
-  (more than 64 skills, or a watcher failed); the 5-second interval applies only with complete watcher coverage.
+  (more than 64 skills, or a watcher failed); the 5-second interval applies only with complete watcher coverage. On Windows, directory watchers are not used
+  (a watched directory cannot be renamed), so the 1-second interval always applies there.
+- PowerShell launcher: a second `start-server.ps1` run in a fresh session no longer fails with "Failed to stop the
+  previous brainstorm companion" (`$LASTEXITCODE` was `$null`, and `$null -ne 0` is true).
 
 ## [7.1.1] - 2026-12-15
 

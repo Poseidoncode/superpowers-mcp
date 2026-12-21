@@ -255,6 +255,10 @@ if ($projectDir -ne "") {
                 (Test-Path -LiteralPath (Join-Path $_.FullName "state/server-info"))
             } |
             ForEach-Object {
+                # $LASTEXITCODE is $null in a fresh session, and `$null -ne 0` is
+                # true, so reset it before the call; stop-server.ps1 only sets it
+                # on its explicit `exit` paths.
+                $global:LASTEXITCODE = 0
                 & $stopScript $_.FullName | Out-Null
                 if ($LASTEXITCODE -ne 0) {
                     Release-ProjectStartLock

@@ -1155,6 +1155,13 @@ export class SkillsManager {
     }
 
     private refreshDirectoryWatchers(skills: readonly SkillMeta[]): void {
+        // On Windows a watched directory cannot be renamed or moved (EPERM), which
+        // would break editing or swapping skill folders while the server runs.
+        // Skip watching there and rely on the 1s revalidation fallback.
+        if (process.platform === "win32") {
+            this.watchersComplete = false;
+            return;
+        }
         const wanted = new Set<string>([this.skillsPath]);
         const watchEverySkill = skills.length <= MAX_DIRECTORY_WATCHERS;
         if (watchEverySkill) {
