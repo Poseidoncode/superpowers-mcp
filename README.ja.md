@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![バージョン](https://img.shields.io/badge/version-7.1.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![バージョン](https://img.shields.io/badge/version-7.1.2-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 このドキュメントは、Superpowers スキルライブラリと自律型ワークフローを、独立した高パフォーマンスかつ安全な **Model Context Protocol (MCP)** サーバーにパッケージ化した使用説明書です。
@@ -113,7 +113,7 @@ ChatWise、Cherry Studio は手動インポートが必要です。[デスクト
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["superpowers-mcp"]
+    "args": ["superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -123,7 +123,7 @@ ChatWise、Cherry Studio は手動インポートが必要です。[デスクト
 {
   "superpowers": {
     "command": "npx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -136,7 +136,7 @@ Windows のパッケージランチャーは command shim のため、`setup --p
 {
   "superpowers": {
     "command": "cmd.exe",
-    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+    "args": ["/d", "/s", "/c", "npx", "-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -201,7 +201,14 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 最近の更新
 
-### v7.1.1（最新）
+### v7.1.2（最新）
+
+- **新規 clone からそのまま setup 可能**：`scripts/install.sh` / `install.ps1` はコミット済みの setup バンドルを同梱しており、開発依存関係は不要です。生成されるクライアント設定は `superpowers-mcp@7.1.2` に固定されます（npx は `--prefer-offline`、`--bun` なら `bunx`）。更新後は setup を再実行すると固定バージョンが進みます。
+- **より堅牢な brainstorming companion**：プロジェクトごとに 1 サーバー（既定）、原子的な起動ロック、回収されたバックグラウンドプロセスを検出する起動後の生存確認、アイドルタイムアウトを延長しない認証付き `/health` URL、大きすぎる画面のログ改善。
+- **シナリオルーティング修正**：韓国語の `렉` と日本語の `ラグ` が 디렉토리 や フラグ の内部に誤一致しなくなり、`stuck` / `hang` / `freeze` は UI・app・server が主語のときだけ Performance Optimization に振り分けられます。
+- **スキルキャッシュ**：5 秒の再検証間隔はすべてのスキルディレクトリを監視できている場合のみ。スキルが 64 を超えると 1 秒のままです。
+
+### v7.1.1
 
 - **Node 20 以上が必須**（インストール環境への破壊的変更）：Node 18 がサポート終了のため、`engines.node` を `>=20` にしました。npm の engine チェックは Node 18 を拒否します。CI は Node 20 と 22 で実行されます。
 - **upstream obra/superpowers v7.1.0 を同期**：より安全な worktree 作成（`START_HEAD` の確認、zsh で `PATH` を上書きしてしまう問題の修正）、`main`/`master` でのブランチガード、未コミットのファイルがある場合の worktree クリーンアップ停止、`diagnosing-superpowers` の下書きの事前スクラブ、`review-package`/`task-done` が BASE/HEAD をコミットとして解決できることを要求。

@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Version](https://img.shields.io/badge/version-7.1.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Version](https://img.shields.io/badge/version-7.1.2-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 이 문서는 Superpowers 스킬 라이브러리와 자율 에이전트 워크플로우를 독립적이고 고성능이며 안전한 **Model Context Protocol (MCP)** 서버로 패키징한 사용 지침을 요약한 것입니다.
@@ -113,7 +113,7 @@ ChatWise, Cherry Studio는 수동 가져오기가 필요합니다. [데스크톱
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["superpowers-mcp"]
+    "args": ["superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -123,7 +123,7 @@ ChatWise, Cherry Studio는 수동 가져오기가 필요합니다. [데스크톱
 {
   "superpowers": {
     "command": "npx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -136,7 +136,7 @@ Windows 패키지 실행기는 command shim이므로 `setup --print-config`가 �
 {
   "superpowers": {
     "command": "cmd.exe",
-    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+    "args": ["/d", "/s", "/c", "npx", "-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -199,7 +199,14 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 최근 업데이트
 
-### v7.1.1 (최신)
+### v7.1.2 (최신)
+
+- **새로 clone한 상태에서도 setup 가능**: `scripts/install.sh` / `install.ps1`이 커밋된 setup 번들을 포함하므로 개발 의존성이 필요 없습니다. 생성되는 클라이언트 설정은 `superpowers-mcp@7.1.2`로 고정됩니다(npx는 `--prefer-offline`, `--bun`이면 `bunx`). 업그레이드 후 setup을 다시 실행하면 고정 버전이 갱신됩니다.
+- **더 안정적인 brainstorming companion**: 프로젝트당 서버 1개(기본), 원자적 시작 잠금, 회수된 백그라운드 프로세스를 감지하는 시작 후 생존 확인, 유휴 시간 제한을 연장하지 않는 인증된 `/health` URL, 너무 큰 화면에 대한 더 명확한 로그.
+- **시나리오 라우팅 수정**: 한국어 `렉`과 일본어 `ラグ`가 디렉토리, フラグ 같은 단어 안에서 더 이상 일치하지 않으며, `stuck` / `hang` / `freeze`는 UI·app·server가 주어일 때만 Performance Optimization으로 연결됩니다.
+- **스킬 캐시**: 5초 재검증 간격은 모든 스킬 디렉터리를 감시할 때만 적용되며, 스킬이 64개를 넘으면 1초로 유지됩니다.
+
+### v7.1.1
 
 - **Node 20 이상 필요**(설치 환경에 대한 호환성 깨짐): Node 18이 지원 종료되어 `engines.node`를 `>=20`으로 올렸습니다. npm의 engine 검사는 Node 18을 거부하며, CI는 Node 20과 22로 실행됩니다.
 - **upstream obra/superpowers v7.1.0 동기화**: 더 안전한 worktree 생성(`START_HEAD` 확인, zsh에서 `PATH`를 덮어쓰던 문제 수정), `main`/`master`의 브랜치 가드, 커밋된 적 없는 파일이 있으면 worktree 정리 차단, `diagnosing-superpowers` 초안의 사전 스크러빙, `review-package`/`task-done`이 BASE/HEAD를 커밋으로 확인할 수 있어야 하도록 요구.

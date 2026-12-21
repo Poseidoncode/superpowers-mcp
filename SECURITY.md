@@ -113,6 +113,26 @@ If you discover a security vulnerability in Superpowers MCP, please report it re
 - **Initial Assessment**: Within 7 days
 - **Fix Released**: Within 30 days (depending on severity)
 
+## v7.1.2 — Setup Bundle, Brainstorming Launcher & Routing Fixes (2026-12-22)
+
+> **Scope and status:** review of the changes since v7.1.1 only. **Not** a full-project security audit. The
+> `tests/powershell/*` suites were skipped locally (no `pwsh`), so the PowerShell launcher change (retry on
+> `UnauthorizedAccessException`) has **not been executed**. Local checks on macOS: `npm run typecheck` and `npm test`.
+
+- **Changed: generated client configuration pins the package version** (`superpowers-mcp@<version>`, npx with
+  `--prefer-offline`, or `bunx`). A pinned version stops a later malicious or broken release from being picked up
+  automatically on client start, and means fixes only arrive when setup is rerun. Setup now runs from a checked-in
+  bundle (`scripts/setup-runner.js`, built from `src/setup-runner.ts`) so a fresh clone needs no `npm install`;
+  review that file as you would any shipped script.
+- **Fixed: brainstorming launcher races** (local, availability only). The `.start-lock` takeover could let two
+  launchers both proceed and start two servers sharing one `.last-port` / `.last-token`; takeover is now an atomic
+  rename with owner verification. A live process owned by another user is no longer mistaken for a dead lock owner.
+- **Changed: `/health` of the brainstorming server** requires the session key like every other route and no longer
+  counts as activity, so polling it cannot keep an abandoned server (and its session key) alive past the idle timeout.
+- **Changed: oversized screens** (over 5 MiB) are skipped with a log line instead of silently; assets under
+  `/files/` keep their separate 20 MiB limit.
+- No change to tool names, schemas, network exposure or the stdio trust model.
+
 ## v7.1.1 — Upstream v7.1.0 Sync, Node 20 Minimum & Test Runner (2026-12-15)
 
 > **Scope and status:** review of the changes since v6.7.0 only. **Not** a full-project security audit; no soak,

@@ -13,6 +13,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > and fork-only breaking changes cannot use the major number, so they are flagged in these notes. Versions up to 6.7.0
 > used the earlier independent numbering.
 
+## [7.1.2] - 2026-12-22
+
+Setup, brainstorming-companion and routing fixes. No change to tool names, schemas or the Node 20 minimum.
+
+### Fixed
+
+- Local `scripts/install.sh` / `install.ps1` setup now works from a fresh clone without preinstalled dev
+  dependencies by shipping a checked-in setup bundle. `--dry-run` uses that same bundle instead of ending in a
+  false-success “not built” state.
+- Bun-selected installers now also generate `bunx` client configuration. Generated npx configuration pins the
+  current `superpowers-mcp` version and uses `--prefer-offline`; setup output prints restart, enablement and
+  verification steps.
+- Workflow prompts and `list_skills` now default agents to section outlines, skill metadata revalidation uses
+  watchers plus a longer fallback interval, and scenario routing recognizes common “stuck/janky/laggy” wording.
+- The brainstorming companion returns after a short readiness check, exposes an authenticated health URL, cleans
+  state on signals, reuses one active server per project by default, reconnects within five seconds, and gives
+  browser clicks immediate sent/queued feedback. Project sessions remain persistent even when the project lives
+  under the OS temp directory.
+- Scenario routing no longer sends unrelated requests to Performance Optimization: Korean `렉` and Japanese `ラグ`
+  no longer match inside 디렉토리 / 컬렉션 / フラグ, and `stuck` / `hang` / `freeze` / `frozen` only count when a
+  UI, app, server, editor, page, browser, screen, site or system is the subject ("I'm stuck on this bug" and "freeze
+  dependency versions" now reach the debugging pipeline). `卡住` / `卡死` were removed for the same reason.
+- Brainstorming companion launcher: the post-start liveness check is about 1 second again, so a harness that reaps
+  background children right after launch is reported instead of handing out a dead URL; stale `.start-lock`
+  takeover is atomic (rename, verify owner, restore if a fresh lock was taken) and treats a live process owned by
+  another user as alive; the PowerShell launcher retries on `UnauthorizedAccessException` while a lock deletion is
+  pending. `/health` no longer counts as activity, so polling it cannot defeat the idle shutdown, and a screen
+  over 5 MiB now logs why it was skipped.
+- `SkillsManager` falls back to the 1-second cache revalidation interval when it cannot watch every skill directory
+  (more than 64 skills, or a watcher failed); the 5-second interval applies only with complete watcher coverage.
+
 ## [7.1.1] - 2026-12-15
 
 Upstream sync (obra/superpowers v7.1.0 safety and authoring fixes), leaner tool descriptions and SDD prompt

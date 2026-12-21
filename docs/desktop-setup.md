@@ -19,7 +19,7 @@ macOS / Linux:
   "mcpServers": {
     "superpowers": {
       "command": "npx",
-      "args": ["-y", "superpowers-mcp"]
+      "args": ["-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
     }
   }
 }
@@ -32,17 +32,17 @@ Windows:
   "mcpServers": {
     "superpowers": {
       "command": "cmd.exe",
-      "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+      "args": ["/d", "/s", "/c", "npx", "-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
     }
   }
 }
 ```
 
-On Windows, `--bun` emits the same wrapper with `bunx superpowers-mcp` as the inner command.
+On Windows, `--bun` emits the same wrapper with `bunx superpowers-mcp@7.1.2` as the inner command.
 
 ### ChatWise
 
-[Add Superpowers to ChatWise](https://chatwise.app/mcp-add?json=eyJtY3BTZXJ2ZXJzIjp7InN1cGVycG93ZXJzIjp7ImNvbW1hbmQiOiJucHgiLCJhcmdzIjpbIi15Iiwic3VwZXJwb3dlcnMtbWNwIl19fX0%3D)
+[Add Superpowers to ChatWise](https://chatwise.app/mcp-add?json=eyJtY3BTZXJ2ZXJzIjp7InN1cGVycG93ZXJzIjp7ImNvbW1hbmQiOiJucHgiLCJhcmdzIjpbIi15IiwiLS1wcmVmZXItb2ZmbGluZSIsInN1cGVycG93ZXJzLW1jcEA3LjEuMSJdfX19)
 
 ChatWise must already be installed. The linked JSON uses the macOS/Linux `npx` form; on Windows, generate fresh JSON with `setup --print-config` and import that instead. Alternatively, copy the JSON, open **Settings → Tools → + → Import JSON from Clipboard**, then enable tools for the chat. Use the MCP Tools chat workflow: ChatWise's current Agent preview documents MCP as disabled in that mode.
 
@@ -52,7 +52,7 @@ Open **Settings → MCP → MCP Servers → Add → Import from JSON**, paste th
 
 ## Verify the connection
 
-Ask the assistant: **Use `list_skills` to list the Superpowers skills, then use `read_skill` to read `brainstorming`.** Confirm that actual tool results appear. Prompts and resources vary by client; the tool-based path is the common verification route.
+Ask the assistant: **Use `list_skills`, then use `read_skill` with `section="outline"` for `brainstorming`.** Confirm that actual tool results appear, then load one returned section. Prompts and resources vary by client; the tool-based path is the common verification route.
 
 ## References
 

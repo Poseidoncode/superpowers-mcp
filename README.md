@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Version](https://img.shields.io/badge/version-7.1.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Version](https://img.shields.io/badge/version-7.1.2-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 This document summarizes the information and usage instructions for packaging the Superpowers skills and autonomous workflow system into an independent, high-performance, and secure **Model Context Protocol (MCP)** server.
@@ -21,7 +21,7 @@ This document summarizes the information and usage instructions for packaging th
 
 | Protocol Feature | Items / Count | Description |
 | :--- | :--- | :--- |
-| **Tools** | `list_skills`, `read_skill` | Discover, search, and load full skill instructions and checklists on demand. |
+| **Tools** | `list_skills`, `read_skill` | Discover skills and load an outline, selected sections, or full instructions on demand. |
 | **Prompts** | 9 Native Prompts | `session-start`, `feature-pipeline`, `structured-debug`, `skill-composition`, `sdd-implementer`, `sdd-task-reviewer`, `sdd-re-review`, `builder-check`, `plan-reviewer` |
 | **Resources** | 16 Skill URIs + 1 Guide | `skill://superpowers/<skill-name>` plus `guide://superpowers/skill-compositions` |
 
@@ -32,7 +32,7 @@ Once installed or configured, your MCP client can discover the Superpowers tools
 **Basic Interaction Examples:**
 - **Initialize Engineering Discipline:** "Apply `session-start` prompt" (Injects Superpowers rules & context)
 - **Discover Available Skills:** "List all superpowers skills"
-- **Load an Atomic Skill:** "Use `read_skill` to load the `brainstorming` skill and help me explore requirements"
+- **Load an Atomic Skill:** "Use `read_skill` with `section=\"outline\"` for `brainstorming`, then load only the sections we need"
 
 ---
 
@@ -89,7 +89,7 @@ Select your client and run the corresponding command in your terminal:
   ```
 
 > [!IMPORTANT]
-> **Security**: The MCP server has no application-level auth (local stdio trust model). Piped `curl`/`irm` installers track the mutable `main` branch; prefer cloning the repo and running `./scripts/install.sh` / `.\scripts\install.ps1`, or pin a release tag. Custom `SKILLS_PATH` directories are fully trusted as agent instructions. Details: [`SECURITY.md`](SECURITY.md).
+> **Security**: The MCP server has no application-level auth (local stdio trust model). Piped `curl`/`irm` installers track the mutable `main` branch; prefer cloning the repo and running `./scripts/install.sh` / `.\scripts\install.ps1`, or pin a release tag. The checked-in setup bundle makes this local path usable without first installing dev dependencies. Custom `SKILLS_PATH` directories are fully trusted as agent instructions. Details: [`SECURITY.md`](SECURITY.md).
 
 #### Advanced Flags:
 - `--dry-run`: Preview changes without writing to disk.
@@ -97,6 +97,8 @@ Select your client and run the corresponding command in your terminal:
 - `--backup`: Create a timestamped `.bak` backup before modifying (Default: disabled, zero-pollution).
 - `--bun`: Use `bunx` instead of `npx` in the generated configuration.
 - `--target <name>`: Explicit target name (aliases supported, e.g. `code`, `vscode`, `kimi-code`).
+
+Generated client configuration pins `superpowers-mcp@7.1.2` and uses `npx --prefer-offline`, avoiding a "latest package" lookup on each client start. Rerun setup after upgrading if you want the client pin advanced. Setup also prints the required restart, enablement, and verification steps.
 
 ---
 
@@ -113,7 +115,7 @@ This is the easiest way as it handles path resolution automatically.
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["superpowers-mcp"]
+    "args": ["superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -123,7 +125,7 @@ This is the easiest way as it handles path resolution automatically.
 {
   "superpowers": {
     "command": "npx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -136,12 +138,12 @@ Windows package-manager launchers are command shims, so use the `cmd.exe` wrappe
 {
   "superpowers": {
     "command": "cmd.exe",
-    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+    "args": ["/d", "/s", "/c", "npx", "-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
 
-For Bun, use `--print-config --bun`; it keeps the `cmd.exe` wrapper and replaces the inner command with `bunx superpowers-mcp`.
+For Bun, use `--print-config --bun`; it keeps the `cmd.exe` wrapper and replaces the inner command with `bunx superpowers-mcp@7.1.2`.
 
 ---
 
@@ -200,12 +202,19 @@ To help you choose the right skill, we have structured all 16 skills across the 
 
 ## 🆕 Recent Updates
 
-### v7.1.1 (Latest)
+### v7.1.2 (Latest)
+
+- **Setup works from a fresh clone**: `scripts/install.sh` / `install.ps1` ship a checked-in setup bundle, so no dev dependencies are needed. Generated client configs pin `superpowers-mcp@7.1.2` (npx with `--prefer-offline`, or `bunx` with `--bun`); rerun setup after upgrading to advance the pin.
+- **More reliable brainstorming companion**: one server per project by default, atomic start lock, a launcher liveness check that catches reaped background processes, an authenticated `/health` URL that does not extend the idle timeout, and clearer logs for oversized screens.
+- **Scenario routing fixes**: Korean `렉` / Japanese `ラグ` no longer match inside words like 디렉토리 or フラグ, and `stuck` / `hang` / `freeze` only route to Performance Optimization when a UI, app or server is the subject.
+- **Skill cache**: the 5-second revalidation interval applies only when every skill directory is watched; with more than 64 skills it stays at 1 second.
+
+### v7.1.1
 
 - **Node 20 or newer is required** (breaking for installs): `engines.node` is now `>=20` because Node 18 is end-of-life. npm's engine check rejects Node 18; CI runs Node 20 and 22.
 - **Upstream obra/superpowers v7.1.0 sync**: safer worktree creation (`START_HEAD` check, a zsh `PATH`-shadowing fix), a branch guard on `main`/`master`, worktree cleanup blocked by never-committed files, scrubbed `diagnosing-superpowers` drafts, and `review-package`/`task-done` now require BASE/HEAD to resolve to commits.
 - **`brainstorming` rewritten (upstream v7.1.0)**: asks fewer questions (only when the answer would change what gets built), looks in the project first, and skips the design doc and plan for a change that fits in one message. **Behaviour change**: the earlier Planning-Handoff Review and three-path router are gone.
-- **Cheaper per session**: shorter `list_skills`/`read_skill` descriptions, whole-skill reads of large skills end with a pointer to `section="outline"`, and the subagent-driven-development prompt templates are about 15% smaller. The full feature pipeline now loads about 89.2k characters (roughly 22.3k tokens), up from 82.9k because the upstream sync added content.
+- **Cheaper per session**: shorter `list_skills`/`read_skill` descriptions, pipeline prompts load outlines first, and the outline budget for the full feature pipeline is only about 7.6k characters instead of 89.2k characters if every skill is explicitly read in full. Whole-skill reads of large skills still end with a pointer to `section="outline"`, and the subagent-driven-development prompt templates are about 15% smaller.
 - **Faster tests**: `npm test` runs suites concurrently (about 50 s down to about 31 s locally; `--serial` and `--jobs N` override), and a new test fails when README badges or `package-lock.json` drift from the `package.json` version.
 - **Version numbering**: `major.minor` follows the upstream obra/superpowers release this fork is synced to; the last number is this fork's own release counter (7.1.1 = first release on upstream v7.1.0). Versions up to 6.7.0 used independent numbering.
 - See [SECURITY.md](SECURITY.md) for scope and limitations.

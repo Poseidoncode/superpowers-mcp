@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![版本](https://img.shields.io/badge/version-7.1.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![版本](https://img.shields.io/badge/version-7.1.2-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![授權](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 本文檔總結了將 Superpowers 技能庫與自主 Agent 工作流架構打包成獨立、高效能且安全加固的 **Model Context Protocol (MCP)** 伺服器之相關資訊與使用說明。
@@ -21,7 +21,7 @@
 
 | 協議功能 | 包含項目 / 數量 | 說明 |
 | :--- | :--- | :--- |
-| **Tools (工具)** | `list_skills`, `read_skill` | 依需求隨時探索、搜尋並載入技能完整內容與操作規範。 |
+| **Tools (工具)** | `list_skills`, `read_skill` | 依需求探索技能，並可只載入 outline、指定段落或完整操作規範。 |
 | **Prompts (提示詞)** | 9 個原生 Prompts | `session-start`, `feature-pipeline`, `structured-debug`, `skill-composition`, `sdd-implementer`, `sdd-task-reviewer`, `sdd-re-review`, `builder-check`, `plan-reviewer` |
 | **Resources (資源)** | 16 項技能 URI + 1 項指南 | `skill://superpowers/<skill-name>`，以及 `guide://superpowers/skill-compositions` |
 
@@ -32,7 +32,7 @@
 **基礎互動範例：**
 - **初始化工程規範**：「套用 `session-start` prompt」（注入 Superpowers 技能體系與工程紀律）
 - **查詢所有可用技能**：「列出所有 superpowers 技能」
-- **載入單一技能**：「使用 `read_skill` 讀取 `brainstorming` 技能並幫我分析需求」
+- **載入單一技能**：「先用 `read_skill` 的 `section=\"outline\"` 讀取 `brainstorming`，再只載入這次需要的段落」
 
 ---
 
@@ -89,7 +89,7 @@ ChatWise 與 Cherry Studio 需手動匯入，請見[桌面版匯入指南](docs/
   ```
 
 > [!IMPORTANT]
-> **安全性**：MCP 伺服器無應用層認證（本地 stdio 信任模型）。透過管道執行的 `curl`/`irm` 安裝腳本會追蹤可變的 `main` 分支；建議 clone 後執行 `./scripts/install.sh` / `.\scripts\install.ps1`，或固定 release tag。自訂 `SKILLS_PATH` 目錄內的所有技能內容均視為可信的 agent 指令。詳見 [`SECURITY.md`](SECURITY.md)。
+> **安全性**：MCP 伺服器無應用層認證（本地 stdio 信任模型）。透過管道執行的 `curl`/`irm` 安裝腳本會追蹤可變的 `main` 分支；建議 clone 後執行 `./scripts/install.sh` / `.\scripts\install.ps1`，或固定 release tag。儲存庫已附帶可執行的 setup bundle，因此這條本地路徑不必先安裝開發依賴。自訂 `SKILLS_PATH` 目錄內的所有技能內容均視為可信的 agent 指令。詳見 [`SECURITY.md`](SECURITY.md)。
 
 #### 常用進階參數：
 - `--dry-run`：預覽即將修改的檔案與配置內容，不實際寫入磁碟。
@@ -97,6 +97,8 @@ ChatWise 與 Cherry Studio 需手動匯入，請見[桌面版匯入指南](docs/
 - `--backup`：修改前建立時間戳記 `.bak` 備份檔（預設為關閉，維持系統純淨零殘留）。
 - `--bun`：在產生的設定中改用 `bunx` 啟動，享受極速啟動效能。
 - `--target <name>`：指定目標名稱（支援常用別名，如 `code`、`vscode`、`kimi-code` 等）。
+
+產生的客戶端設定會固定 `superpowers-mcp@7.1.2`，並使用 `npx --prefer-offline`，避免每次啟動客戶端都查詢 latest。升級套件後可重新執行 setup 以更新固定版本；設定程式也會印出重啟、啟用與驗證步驟。
 
 ---
 
@@ -113,7 +115,7 @@ ChatWise 與 Cherry Studio 需手動匯入，請見[桌面版匯入指南](docs/
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["superpowers-mcp"]
+    "args": ["superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -123,7 +125,7 @@ ChatWise 與 Cherry Studio 需手動匯入，請見[桌面版匯入指南](docs/
 {
   "superpowers": {
     "command": "npx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -136,12 +138,12 @@ Windows 上的套件執行器通常是 command shim；請使用 `setup --print-c
 {
   "superpowers": {
     "command": "cmd.exe",
-    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+    "args": ["/d", "/s", "/c", "npx", "-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
 
-若使用 Bun，請執行 `--print-config --bun`；輸出會保留 `cmd.exe` 包裝，並將內層命令改為 `bunx superpowers-mcp`。
+若使用 Bun，請執行 `--print-config --bun`；輸出會保留 `cmd.exe` 包裝，並將內層命令改為 `bunx superpowers-mcp@7.1.2`。
 
 ---
 
@@ -199,12 +201,19 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 最近更新
 
-### v7.1.1（最新版）
+### v7.1.2（最新版）
+
+- **全新 clone 即可 setup**：`scripts/install.sh` / `install.ps1` 內附已提交的 setup bundle，不需先安裝開發相依套件。產生的客戶端設定會固定 `superpowers-mcp@7.1.2`（npx 搭配 `--prefer-offline`，或以 `--bun` 使用 `bunx`）；升級後重新執行 setup 即可更新固定版本。
+- **更可靠的 brainstorming companion**：預設每個專案只有一個伺服器、啟動鎖為原子操作、啟動器的存活檢查能發現被回收的背景程序、帶驗證的 `/health` 網址不會延長閒置逾時，並對過大的畫面輸出更清楚的記錄。
+- **情境路由修正**：韓文 `렉`、日文 `ラグ` 不再誤中 디렉토리、フラグ 等詞；`stuck` / `hang` / `freeze` 只有在主詞是 UI、app 或 server 時才導向效能優化。
+- **技能快取**：5 秒重驗證間隔只在所有技能目錄都被監視時生效；技能超過 64 個時維持 1 秒。
+
+### v7.1.1
 
 - **需要 Node 20 或更新版本**（對安裝環境是不相容變更）：`engines.node` 改為 `>=20`，因為 Node 18 已終止維護。npm 的 engine 檢查會拒絕 Node 18；CI 以 Node 20 與 22 執行。
 - **同步 upstream obra/superpowers v7.1.0**：更安全的 worktree 建立（`START_HEAD` 檢查、修正 zsh 中覆蓋 `PATH` 的問題）、`main`/`master` 上的分支防護、含從未提交檔案時阻擋 worktree 清理、`diagnosing-superpowers` 草稿先經過清除，以及 `review-package`/`task-done` 現在要求 BASE/HEAD 必須能解析為 commit。
 - **`brainstorming` 改寫（upstream v7.1.0）**：少問問題（只問會改變結果的）、先自己查專案，一則訊息講得完的改動不再寫設計文件和計畫。**行為變更**：先前的 Planning-Handoff Review 與三路徑分流已移除。
-- **每個工作階段更省**：縮短 `list_skills`/`read_skill` 的說明；讀取大型技能全文時結尾會提示改用 `section="outline"`；subagent-driven-development 的 prompt 範本縮小約 15%。完整功能開發流水線現在約載入 8.92 萬字元（約 2.23 萬 token），比 8.29 萬多，是因為 upstream 同步新增了內容。
+- **每個工作階段更省**：縮短 `list_skills`/`read_skill` 的說明；pipeline 現在先載入 outline，完整功能開發流水線的 outline 總量約 7.6K 字元。只有明確讀完整份時才會是約 8.92 萬字元（約 2.23 萬 token）；大型技能全文仍會提示改用 `section="outline"`，subagent-driven-development prompt 範本也縮小約 15%。
 - **更快的測試**：`npm test` 並行執行各測試組（本機約從 50 秒降到約 31 秒；可用 `--serial` 與 `--jobs N` 覆寫），並新增測試，當 README 徽章或 `package-lock.json` 與 `package.json` 的版本不一致時會失敗。
 - **版號規則**：`major.minor` 對應所同步的上游 obra/superpowers 版本，最後一個數字是本 fork 自己的發版序號（7.1.1 = 基於上游 v7.1.0 的第 1 版）。6.7.0 以前使用獨立版號。
 - 範圍與限制請見 [SECURITY.md](SECURITY.md)。

@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![संस्करण](https://img.shields.io/badge/version-7.1.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![संस्करण](https://img.shields.io/badge/version-7.1.2-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![लाइसेंस](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 यह दस्तावेज़ Superpowers skills लाइब्रेरी और स्वायत्त वर्कफ़्लो सिस्टम को एक स्वतंत्र, उच्च-प्रदर्शन और सुरक्षित **Model Context Protocol (MCP)** सर्वर के रूप में पैकेज करने की जानकारी और उपयोग निर्देशों का सारांश है।
@@ -113,7 +113,7 @@ ChatWise और Cherry Studio में मैन्युअल इम्पो
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["superpowers-mcp"]
+    "args": ["superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -123,7 +123,7 @@ ChatWise और Cherry Studio में मैन्युअल इम्पो
 {
   "superpowers": {
     "command": "npx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -136,7 +136,7 @@ Windows पैकेज लॉन्चर command shim होते हैं; 
 {
   "superpowers": {
     "command": "cmd.exe",
-    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+    "args": ["/d", "/s", "/c", "npx", "-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -200,7 +200,14 @@ systematic-debugging ➔ using-git-worktrees ➔ dispatching-parallel-agents ➔
 
 ## 🆕 हाल के अपडेट
 
-### v7.1.1 (नवीनतम)
+### v7.1.2 (नवीनतम)
+
+- **नए clone से सीधे setup**: `scripts/install.sh` / `install.ps1` में पहले से commit किया हुआ setup bundle शामिल है, इसलिए dev dependencies की ज़रूरत नहीं। बनाई गई client config `superpowers-mcp@7.1.2` पर pin होती है (npx के साथ `--prefer-offline`, या `--bun` से `bunx`); अपग्रेड के बाद pin आगे बढ़ाने के लिए setup दोबारा चलाएँ।
+- **अधिक भरोसेमंद brainstorming companion**: डिफ़ॉल्ट रूप से प्रति प्रोजेक्ट एक सर्वर, atomic start lock, हटाई गई background प्रक्रियाओं को पकड़ने वाली liveness जाँच, idle timeout न बढ़ाने वाला प्रमाणित `/health` URL, और बहुत बड़ी स्क्रीन के लिए स्पष्ट लॉग।
+- **Scenario routing सुधार**: कोरियाई `렉` और जापानी `ラグ` अब 디렉토리 या フラグ जैसे शब्दों के भीतर मेल नहीं खाते, और `stuck` / `hang` / `freeze` केवल तभी Performance Optimization पर जाते हैं जब कर्ता UI, app या server हो।
+- **Skill cache**: 5 सेकंड का revalidation अंतराल केवल तब लागू होता है जब सभी skill डायरेक्टरी watch हो रही हों; 64 से अधिक skills होने पर यह 1 सेकंड रहता है।
+
+### v7.1.1
 
 - **Node 20 या उससे नया ज़रूरी है** (इंस्टॉलेशन के लिए असंगत बदलाव): Node 18 का सपोर्ट समाप्त हो चुका है, इसलिए `engines.node` अब `>=20` है। npm की engine जाँच Node 18 को अस्वीकार करती है; CI Node 20 और 22 पर चलता है।
 - **upstream obra/superpowers v7.1.0 सिंक**: ज़्यादा सुरक्षित worktree निर्माण (`START_HEAD` जाँच, zsh में `PATH` को ओवरराइट करने वाली समस्या का सुधार), `main`/`master` पर ब्रांच गार्ड, कभी कमिट न हुई फ़ाइलें होने पर worktree क्लीनअप रुकना, `diagnosing-superpowers` के ड्राफ़्ट लिखने से पहले स्क्रब होना, और `review-package`/`task-done` में अब BASE/HEAD का commit के रूप में resolve होना ज़रूरी है।

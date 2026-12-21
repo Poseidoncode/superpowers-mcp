@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português (BR)](README.pt-BR.md) | [हिन्दी](README.hi.md)
 
-[![Versão](https://img.shields.io/badge/version-7.1.1-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
+[![Versão](https://img.shields.io/badge/version-7.1.2-blue.svg)](https://github.com/Poseidoncode/superpowers-mcp)
 [![Licença](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 Este documento resume as informações e instruções de uso para empacotar as skills do Superpowers e o sistema de fluxos de trabalho autônomos em um servidor **Model Context Protocol (MCP)** independente, de alta performance e seguro.
@@ -113,7 +113,7 @@ Se preferir configurar manualmente, adicione as configurações abaixo ao seu ID
 {
   "superpowers": {
     "command": "bunx",
-    "args": ["superpowers-mcp"]
+    "args": ["superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -123,7 +123,7 @@ Se preferir configurar manualmente, adicione as configurações abaixo ao seu ID
 {
   "superpowers": {
     "command": "npx",
-    "args": ["-y", "superpowers-mcp"]
+    "args": ["-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -136,7 +136,7 @@ Os executores de pacotes do Windows são shims de comando; use o wrapper `cmd.ex
 {
   "superpowers": {
     "command": "cmd.exe",
-    "args": ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"]
+    "args": ["/d", "/s", "/c", "npx", "-y", "--prefer-offline", "superpowers-mcp@7.1.2"]
   }
 }
 ```
@@ -200,7 +200,14 @@ Para ajudar você a escolher a skill certa, estruturamos as 16 skills ao longo d
 
 ## 🆕 Novidades recentes
 
-### v7.1.1 (atual)
+### v7.1.2 (atual)
+
+- **Setup a partir de um clone novo**: `scripts/install.sh` / `install.ps1` incluem um bundle de setup versionado, sem precisar de dependências de desenvolvimento. A configuração gerada para o cliente fixa `superpowers-mcp@7.1.2` (npx com `--prefer-offline`, ou `bunx` com `--bun`); execute o setup novamente após atualizar para avançar a versão fixada.
+- **Brainstorming companion mais confiável**: um servidor por projeto por padrão, trava de inicialização atômica, verificação de atividade que detecta processos em segundo plano encerrados, URL `/health` autenticada que não prolonga o tempo de inatividade e logs mais claros para telas grandes demais.
+- **Correções no roteamento de cenários**: `렉` (coreano) e `ラグ` (japonês) deixam de casar dentro de palavras como 디렉토리 ou フラグ, e `stuck` / `hang` / `freeze` só levam a Performance Optimization quando o sujeito é uma UI, app ou servidor.
+- **Cache de skills**: o intervalo de revalidação de 5 s só vale quando todos os diretórios de skills são monitorados; com mais de 64 skills ele permanece em 1 s.
+
+### v7.1.1
 
 - **Node 20 ou superior é obrigatório** (mudança incompatível para as instalações): `engines.node` passou a `>=20` porque o Node 18 chegou ao fim da vida útil. A verificação de engines do npm rejeita o Node 18; a CI roda com Node 20 e 22.
 - **Sincronização com upstream obra/superpowers v7.1.0**: criação de worktrees mais segura (verificação de `START_HEAD`, correção de um problema no zsh que sobrescrevia `PATH`), proteção de branch em `main`/`master`, limpeza de worktree bloqueada quando há arquivos nunca commitados, rascunhos do `diagnosing-superpowers` higienizados antes de serem gravados, e `review-package`/`task-done` agora exigem que BASE/HEAD resolvam para commits.

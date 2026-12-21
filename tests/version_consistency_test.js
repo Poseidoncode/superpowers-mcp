@@ -22,6 +22,15 @@ for (const file of readmes) {
     const badge = text.match(/img\.shields\.io\/badge\/version-([^-\s)]+)-/);
     if (!badge) mismatches.push(`${file}: no version badge found`);
     else if (badge[1] !== version) mismatches.push(`${file}: badge ${badge[1]}`);
+    const npxSpec = `"args": ["-y", "--prefer-offline", "superpowers-mcp@${version}"]`;
+    const bunSpec = `"args": ["superpowers-mcp@${version}"]`;
+    if (!text.includes(npxSpec)) mismatches.push(`${file}: stale npx launch example`);
+    if (!text.includes(bunSpec)) mismatches.push(`${file}: stale bunx launch example`);
+}
+
+const desktopGuide = fs.readFileSync(path.join(root, "docs", "desktop-setup.md"), "utf8");
+if (!desktopGuide.includes(`superpowers-mcp@${version}`)) {
+    mismatches.push("docs/desktop-setup.md: stale launch example");
 }
 
 assert.strictEqual(mismatches.length, 0, `package.json is ${version}, but:\n  ${mismatches.join("\n  ")}`);
