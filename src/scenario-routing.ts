@@ -38,8 +38,8 @@ const RULES: Rule[] = [
     },
     {
         kind: "recipe", label: "Performance Optimization", slug: "recipe-performance-optimization",
-        en: /\b(?:performance|perf|optimi[sz]\w*|latency|slow(?:er|ness)?|speed[- ]?up)\b/,
-        other: u(`性能|效能|优化|優化|变慢|變慢|太慢|延迟|延遲|パフォーマンス|最適化|遅い|성능|최적화|느[리려]|${L}(?:rendimiento|optimizaci[oó]n|optimizar|lento|desempenho|otimiza[cç][aã]o|otimizar)${R}`),
+        en: /\b(?:performance|perf|optimi[sz]\w*|latency|lag(?:gy|ging|s)?|jank(?:y)?|stutter\w*|unresponsive|slow(?:er|ness)?|speed[- ]?up)\b|\b(?:ui|app|page|browser|screen|server|editor|site|system)\s+(?:(?:is|gets|keeps|always|often)\s+)*(?:stuck|freez(?:e|es|ing)|hang(?:s|ing)?|frozen)\b/,
+        other: u(`性能|效能|优化|優化|变慢|變慢|太慢|很卡|卡卡|卡頓|卡顿|延迟|延遲|不順|不顺|パフォーマンス|最適化|遅い|${L}ラグ|성능|최적화|느[리려]|${L}렉|${L}(?:rendimiento|optimizaci[oó]n|optimizar|lento|lag|travado|desempenho|otimiza[cç][aã]o|otimizar)${R}`),
     },
     {
         kind: "recipe", label: "Review Feedback Response", slug: "recipe-review-feedback-response",

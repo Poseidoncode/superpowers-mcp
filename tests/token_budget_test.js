@@ -25,8 +25,9 @@ const FEATURE_PIPELINE = [
 // Budgets are ceilings, not targets: lower them as skills get leaner.
 const MAX_SKILL_CHARS = 20000;
 const MAX_PIPELINE_CHARS = 92000;
+const MAX_PIPELINE_OUTLINE_CHARS = 20000;
 
-function callRead(skillNames) {
+function callRead(skillNames, section) {
     return new Promise((resolve, reject) => {
         const server = spawn("node", [serverPath], { env: { ...process.env } });
         const out = {};
@@ -50,7 +51,9 @@ function callRead(skillNames) {
         server.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "token-budget", version: "1" } } }) + "\n");
         server.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
         skillNames.forEach((name, i) => {
-            server.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 10 + i, method: "tools/call", params: { name: "read_skill", arguments: { skill_name: name } } }) + "\n");
+            const args = { skill_name: name };
+            if (section) args.section = section;
+            server.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 10 + i, method: "tools/call", params: { name: "read_skill", arguments: args } }) + "\n");
         });
     });
 }
@@ -71,6 +74,14 @@ function callRead(skillNames) {
     }
     console.log(`feature pipeline: ${pipelineTotal} chars (~${Math.round(pipelineTotal / 4)} tokens), budget ${MAX_PIPELINE_CHARS}`);
     assert.ok(pipelineTotal <= MAX_PIPELINE_CHARS, `feature pipeline ${pipelineTotal} chars exceeds budget ${MAX_PIPELINE_CHARS}`);
+
+    const outlines = await callRead(FEATURE_PIPELINE, "outline");
+    const outlineTotal = FEATURE_PIPELINE.reduce((sum, name) => sum + outlines[name].length, 0);
+    console.log(`feature pipeline outlines: ${outlineTotal} chars (~${Math.round(outlineTotal / 4)} tokens), budget ${MAX_PIPELINE_OUTLINE_CHARS}`);
+    assert.ok(
+        outlineTotal <= MAX_PIPELINE_OUTLINE_CHARS,
+        `feature pipeline outlines ${outlineTotal} chars exceeds budget ${MAX_PIPELINE_OUTLINE_CHARS}`
+    );
 
     // Flowchart graphs must not reach the model; the anti-pattern example must stay.
     for (const name of all) {

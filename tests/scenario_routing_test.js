@@ -41,6 +41,11 @@ const cases = [
     ["新增匯出功能", /^Pipeline 1/],
     ["快速修復一個小問題", /^Pipeline 5/],
     ["搜尋太慢，需要優化", /^Performance Optimization/],
+    ["這個專案用起來卡卡的", /^Performance Optimization/],
+    ["畫面有點卡頓", /^Performance Optimization/],
+    ["the UI gets stuck after login", /^Performance Optimization/],
+    ["the server freezes under load", /^Performance Optimization/],
+    ["the app is freezing intermittently", /^Performance Optimization/],
     ["處理 PR 的審查意見", /^Review Feedback Response/],
     ["做一個概念驗證", /^Spike/],
     ["繼續之前中斷的工作", /^Resume/],
@@ -51,6 +56,15 @@ const cases = [
     ["성능 최적화", /^Performance Optimization/],
     ["necesito refactorizar el módulo", /^Pipeline 3/],
     ["corrigir um erro no login", /^Pipeline 2/],
+    ["the editor feels laggy", /^Performance Optimization/],
+    // Generic symptom words and CJK substrings must not hijack non-performance requests.
+    ["I'm stuck on this bug", /^Pipeline 2/],
+    ["freeze dependency versions and fix the lockfile", /^Pipeline 2/],
+    ["디렉토리 구조 리팩토링", /^Pipeline 3/],
+    ["컬렉션 리팩토링", /^Pipeline 3/],
+    ["フラグを追加して新機能を実装", /^Pipeline 1/],
+    ["렉이 너무 심해요", /^Performance Optimization/],
+    ["ラグがひどい", /^Performance Optimization/],
     // No match is reported, not silent.
     ["hello there", "unmatched"],
 ];

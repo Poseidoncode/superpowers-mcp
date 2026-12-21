@@ -1278,7 +1278,7 @@ ${RECIPES_LINE}
 
 Pick the lightest pipeline or recipe that covers the risk; the full size-based decision table is in the guide resource.
 
-Use \`read_skill(skill_name)\` to inspect any skill before starting.`;
+Use \`read_skill(skill_name, section="outline")\` to inspect a skill before starting, then load only the sections you need.`;
 
         return {
             description: "Superpowers Skill Composition Guide Prompt",
@@ -1384,7 +1384,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (name === "list_skills") {
         const skills = await listSkillsForClient();
-        const header = `# Superpowers Skills (${skills.length} available)\n\nUse \`read_skill\` with the skill name to load its full content.`;
+        const header =
+            `# Superpowers Skills (${skills.length} available)\n\n` +
+            `For a large skill, start with \`read_skill\` using \`section="outline"\`, then load only the sections needed. ` +
+            `Omit \`section\` only when the full skill is necessary.`;
         // 總輸出上限：技能一多或描述一大就截斷，並註明省略數量。
         const entries: string[] = [];
         let omitted = 0;
@@ -1620,6 +1623,7 @@ async function main() {
         } catch (_closeErr) {
             // Ignore close errors during termination
         }
+        skillsManager.close();
         try {
             // Release stdin so the process can actually exit while the event
             // loop drains pending stdout; without this the stdio transport's

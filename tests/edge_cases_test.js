@@ -177,7 +177,7 @@ async function runEdgeCaseTests() {
             "utf-8"
         );
         // Poll for automatic revalidation (#16) instead of a fixed sleep.
-        const revalidateDeadline = Date.now() + 5000;
+        const revalidateDeadline = Date.now() + CACHE_REVALIDATE_MS + 1000;
         let refreshedSkills = await manager.listSkills();
         while (
             refreshedSkills.find((s) => s.name === "bom-skill").description !== "Refreshed description" &&
@@ -238,9 +238,10 @@ async function runEdgeCaseTests() {
                 const perfManager = new SkillsManager(tmpSkillsDir);
                 await perfManager.listSkills();
 
-                // Wait past cache revalidation so the old code would force a rescan;
-                // tied to the exported TTL (#16) so it cannot silently go stale.
-                await new Promise((resolve) => setTimeout(resolve, CACHE_REVALIDATE_MS + 500));
+                // Mark the list cache old without making the suite sleep for the
+                // watcher fallback. readSkillContent must still avoid a
+                // whole-directory rescan when only the content cache is warm.
+                perfManager.lastSuccessfulScanAt = 0;
 
                 opens = 0;
                 readdirs = 0;
@@ -282,7 +283,7 @@ async function runEdgeCaseTests() {
                 "utf-8"
             );
             // Poll for signature invalidation (#16) instead of a fixed sleep.
-            const invalidateDeadline = Date.now() + 5000;
+            const invalidateDeadline = Date.now() + CACHE_REVALIDATE_MS + 1000;
             let refreshed = await sigManager.listSkills();
             while (
                 refreshed.find((s) => s.name === "sig-skill").description !== "After" &&

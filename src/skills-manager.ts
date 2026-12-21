@@ -1,6 +1,6 @@
 import * as fs from "fs/promises";
-import { realpathSync, statSync } from "fs";
-import type { Stats } from "fs";
+import { realpathSync, statSync, watch } from "fs";
+import type { FSWatcher, Stats } from "fs";
 import * as path from "path";
 
 export interface SkillMeta {
@@ -14,13 +14,19 @@ const MAX_SKILL_REFERENCES = 100;
 const SKILL_REFERENCE_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\.md$/;
 // 熱路徑：此區間內的連續呼叫直接回傳記憶體快取，完全不觸碰磁碟。
 // findSkill() 每次都經過 listSkills()，因此熱路徑內幾乎零成本即可完成重驗證。
-// 冷路徑則以目錄指紋（readdir + lstat）確認是否需要重掃。
-export const CACHE_REVALIDATE_MS = 1000;
+// 冷路徑則以目錄指紋（readdir + lstat）確認是否需要重掃。預設的 5 秒
+// 是 watcher 失效的備援；內建技能目錄會透過 fs.watch 即時重置快取。
+export const CACHE_REVALIDATE_MS = 5_000;
 
 const MAX_DESCRIPTION_CHARS = 2000;
 const SCAN_CONCURRENCY = 32;
 const MAX_CONTENT_CACHE_ENTRIES = 100;
 const MAX_CONTENT_CACHE_BYTES = 20 * 1024 * 1024;
+const MAX_DIRECTORY_WATCHERS = 64;
+// Without a complete set of directory watchers (more skills than watchers, or a
+// watcher failed) nothing invalidates the cache early, so keep the old 1s TTL.
+const UNWATCHED_REVALIDATE_MS = 1000;
+const WATCH_INVALIDATION_DELAY_MS = 25;
 
 /** Simple semaphore-based bounded map (no new deps): at most `limit` fn() in flight. */
 async function mapWithLimit<T, R>(items: readonly T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
@@ -67,10 +73,15 @@ export class SkillsManager {
     private lastSuccessfulScanAt = 0;
     private skillSignature: string | null = null;
     private frontmatterTruncatedWarned = false;
+    private directoryWatchers = new Map<string, FSWatcher>();
+    private watchersComplete = false;
+    private watchInvalidationTimer: ReturnType<typeof setTimeout> | null = null;
     /** realpath at construction; detects SKILLS_PATH symlink swap without a restart. */
     private trustedRootRealpath: string;
     /** Root directory identity: same path string can be recreated with a new inode. */
     private trustedRootIdentity: { dev: number; ino: number } | null;
+    /** Root metadata catches added/removed skill directories before the fallback TTL. */
+    private trustedRootMetadata: { mtimeMs: number; ctimeMs: number } | null = null;
 
     constructor(skillsPath: string) {
         this.skillsPath = path.resolve(skillsPath);
@@ -82,6 +93,7 @@ export class SkillsManager {
             const rootStat = statSync(resolved);
             if (rootStat.isDirectory()) {
                 this.trustedRootIdentity = { dev: rootStat.dev, ino: rootStat.ino };
+                this.trustedRootMetadata = { mtimeMs: rootStat.mtimeMs, ctimeMs: rootStat.ctimeMs };
             }
         } catch {
             // Adopt identity on the first successful assert once the tree exists.
@@ -119,8 +131,17 @@ export class SkillsManager {
                 err.code = "EROOTCHANGED";
                 throw err;
             }
+            const metadata = { mtimeMs: rootStat.mtimeMs, ctimeMs: rootStat.ctimeMs };
+            if (
+                this.trustedRootMetadata &&
+                (metadata.mtimeMs !== this.trustedRootMetadata.mtimeMs ||
+                    metadata.ctimeMs !== this.trustedRootMetadata.ctimeMs)
+            ) {
+                this.invalidateListFromFilesystem();
+            }
             this.trustedRootRealpath = current;
             this.trustedRootIdentity = identity;
+            this.trustedRootMetadata = metadata;
         } catch (err: unknown) {
             if (err && typeof err === "object" && (err as { code?: string }).code === "EROOTCHANGED") {
                 throw err;
@@ -358,7 +379,7 @@ export class SkillsManager {
      * 非同步併發列出技能，實作快取、並行併發鎖（安全鎖釋放）與 O(1) 雙向鍵索引
      *
      * 快取分兩層：
-     * 1. 熱路徑（CACHE_REVALIDATE_MS 內）：直接回傳記憶體結果，零系統呼叫。
+     * 1. 熱路徑（CACHE_REVALIDATE_MS 內）：沿用記憶體結果，只檢查根目錄身分。
      * 2. 冷路徑：先比對「目錄指紋」（一次 readdir + 每個技能一次 lstat），
      *    指紋未變就沿用快取。舊行為在每次快取過期後都會完整重讀所有技能檔案
      *    （成本 = n 次檔案讀取 + n 次 realpath + n 次 stat），技能數量上百時
@@ -366,12 +387,14 @@ export class SkillsManager {
      */
     public async listSkills(forceReload = false): Promise<SkillMeta[]> {
         if (!forceReload && this.cachedSkills) {
-            const cacheIsFresh = Date.now() - this.lastSuccessfulScanAt < CACHE_REVALIDATE_MS;
+            const cacheIsFresh = Date.now() - this.lastSuccessfulScanAt < this.revalidateMs();
             if (cacheIsFresh) {
                 await this.assertSkillsRootUnchanged();
-                // Return copies: the array and each item are cloned so callers
-                // can't mutate cachedSkills/skillMap through the result.
-                return this.cloneSkills(this.cachedSkills);
+                if (Date.now() - this.lastSuccessfulScanAt < this.revalidateMs()) {
+                    // Return copies: the array and each item are cloned so callers
+                    // can't mutate cachedSkills/skillMap through the result.
+                    return this.cloneSkills(this.cachedSkills);
+                }
             }
         }
 
@@ -736,6 +759,7 @@ export class SkillsManager {
             this.contentCache = newContentCache;
             this.contentCacheStat = newContentStat;
             this.canonicalPathMap = newCanonicalMap;
+            this.refreshDirectoryWatchers(skills);
             // An incomplete scan (some skill failed to read) must not be recorded
             // as "unchanged": a transient failure would otherwise keep the skill
             // missing until an unrelated file change. Null forces a rescan.
@@ -775,7 +799,7 @@ export class SkillsManager {
             return undefined;
         }
 
-        // 永遠走 listSkills() 重驗證：熱路徑（1s 內）零系統呼叫直接回傳快取，
+        // 永遠走 listSkills() 重驗證：熱路徑直接回傳快取，但仍驗證根目錄身分，
         // 冷路徑只花一次目錄指紋即可確認未變更；只在 !cachedSkills 時掃描會
         // 讓描述/檔案變更在熱路徑過期前不可見，且與 listSkills 快取語義分叉。
         await this.listSkills();
@@ -1066,6 +1090,7 @@ export class SkillsManager {
         if (!canonicalKey) {
             return undefined;
         }
+
         const cached = this.contentCache.get(canonicalKey);
         const snapshot = this.contentCacheStat.get(canonicalKey);
         if (cached === undefined || !snapshot) {
@@ -1089,6 +1114,62 @@ export class SkillsManager {
         return undefined;
     }
 
+    private revalidateMs(): number {
+        return this.watchersComplete ? CACHE_REVALIDATE_MS : Math.min(CACHE_REVALIDATE_MS, UNWATCHED_REVALIDATE_MS);
+    }
+
+    private scheduleWatchInvalidation(): void {
+        if (this.watchInvalidationTimer) {
+            clearTimeout(this.watchInvalidationTimer);
+        }
+        this.watchInvalidationTimer = setTimeout(() => {
+            this.watchInvalidationTimer = null;
+            this.invalidateListFromFilesystem();
+        }, WATCH_INVALIDATION_DELAY_MS);
+        this.watchInvalidationTimer.unref();
+    }
+
+    private invalidateListFromFilesystem(): void {
+        this.scanEpoch++;
+        this.loadingPromise = null;
+        this.loadingEpoch = -1;
+        this.lastSuccessfulScanAt = 0;
+        this.skillSignature = null;
+    }
+
+    private addDirectoryWatcher(directory: string): void {
+        const resolved = path.resolve(directory);
+        if (this.directoryWatchers.has(resolved)) return;
+        try {
+            const watcher = watch(resolved, { persistent: false }, () => this.scheduleWatchInvalidation());
+            watcher.on("error", () => {
+                this.directoryWatchers.delete(resolved);
+                this.watchersComplete = false;
+                this.scheduleWatchInvalidation();
+            });
+            this.directoryWatchers.set(resolved, watcher);
+        } catch {
+            this.watchersComplete = false;
+            this.scheduleWatchInvalidation();
+        }
+    }
+
+    private refreshDirectoryWatchers(skills: readonly SkillMeta[]): void {
+        const wanted = new Set<string>([this.skillsPath]);
+        const watchEverySkill = skills.length <= MAX_DIRECTORY_WATCHERS;
+        if (watchEverySkill) {
+            for (const skill of skills) wanted.add(path.dirname(path.resolve(skill.skillPath)));
+        }
+        for (const [directory, watcher] of this.directoryWatchers) {
+            if (!wanted.has(directory)) {
+                watcher.close();
+                this.directoryWatchers.delete(directory);
+            }
+        }
+        this.watchersComplete = watchEverySkill;
+        for (const directory of wanted) this.addDirectoryWatcher(directory);
+    }
+
     public clearCache(): void {
         // invalidate-not-cancel 語義：只遞增世代並清空索引，不取消已在途的讀取/掃描。
         // 在途工作仍會向原等待者回傳其 vintage，但因 epoch 守衛（loadSkillContent 與
@@ -1105,5 +1186,15 @@ export class SkillsManager {
         this.canonicalPathMap.clear();
         this.skillSignature = null;
         this.lastSuccessfulScanAt = 0;
+    }
+
+    public close(): void {
+        if (this.watchInvalidationTimer) {
+            clearTimeout(this.watchInvalidationTimer);
+            this.watchInvalidationTimer = null;
+        }
+        for (const watcher of this.directoryWatchers.values()) watcher.close();
+        this.directoryWatchers.clear();
+        this.watchersComplete = false;
     }
 }

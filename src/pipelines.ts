@@ -139,7 +139,8 @@ function renderSkill(skill: PipelineSkill): string {
     const condition = skill.when ? ` (${skill.when})` : "";
     return [
         `   - **Skill:** \`superpowers:${skill.name}\`${condition}`,
-        `   - **Load it with:** \`read_skill({"skill_name":"${skill.name}"})\``,
+        `   - **Load the outline with:** \`read_skill({"skill_name":"${skill.name}","section":"outline"})\``,
+        `   - Load only the outline sections needed for this stage with \`section="<slug>"\`. Read the whole skill only when the outline cannot cover the current step.`,
     ].join("\n");
 }
 
@@ -208,7 +209,7 @@ export function renderFeaturePipeline(featureName: string, requirements: string)
 
 This prompt starts an interactive, agent-guided workflow. It does not execute the stages server-side and it must pause at the design, plan-review, and branch-finishing decision gates.
 
-For every stage, call \`read_skill\` with the exact bare skill name shown below before acting, then follow the returned instructions completely.
+For every stage, call \`read_skill\` with the exact bare skill name and \`section="outline"\` shown below before acting. Load only the sections needed for the stage, then follow them completely. Omit \`section\` only when the whole skill is genuinely necessary.
 
 **Target Feature:**
 ${fencedDataBlock(featureName)}
@@ -233,7 +234,7 @@ export function renderStructuredDebug(issueDescription: string, failingTests: st
 
 This prompt starts an interactive, agent-guided debugging workflow. It does not execute the stages server-side.
 
-For every applicable stage, call \`read_skill\` with the exact bare skill name shown below before acting, then follow the returned instructions completely.
+For every applicable stage, call \`read_skill\` with the exact bare skill name and \`section="outline"\` shown below before acting. Load only the sections needed for the stage, then follow them completely. Omit \`section\` only when the whole skill is genuinely necessary.
 ${issue}${tests}
 ## Mandatory Troubleshooting Stages
 

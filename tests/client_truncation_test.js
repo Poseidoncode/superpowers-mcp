@@ -112,6 +112,7 @@ async function main() {
     assert.ok(listText.includes("\\<script\\>"), "list_skills must escape raw HTML delimiters");
     assert.ok(listText.includes("slash\\\\ marker"), "list_skills must escape input backslashes before Markdown parsing");
     assert.ok(listText.includes("\\# injected heading"), "multiline descriptions must not inject a new Markdown heading");
+    assert.ok(listText.includes('section="outline"'), "list_skills must steer large skill reads toward the section outline");
     assert.ok(!listText.includes("<script>"), "untrusted descriptions must not emit raw HTML tags");
     assert.ok(skillText.includes("skill content truncated"), "read_skill must truncate oversized skill bodies");
     assert.ok(skillText.length < body.length + 500, "truncated response must be shorter than the source body");

@@ -113,8 +113,9 @@ server.stdout.on("data", (data) => {
                     text.includes("superpowers:verification-before-completion") &&
                     text.includes("superpowers:requesting-code-review") &&
                     text.includes("superpowers:finishing-a-development-branch") &&
-                    text.includes('read_skill({"skill_name":"brainstorming"})') &&
-                    text.includes('read_skill({"skill_name":"executing-plans"})') &&
+                    text.includes('read_skill({"skill_name":"brainstorming","section":"outline"})') &&
+                    text.includes('read_skill({"skill_name":"executing-plans","section":"outline"})') &&
+                    text.includes('Load only the outline sections needed for this stage') &&
                     text.includes("does not execute the stages server-side") &&
                     text.includes("wait for explicit user approval") &&
                     text.includes("when the host provides multi-agent tools")) {
@@ -148,7 +149,7 @@ server.stdout.on("data", (data) => {
                     text.includes("superpowers:requesting-code-review") &&
                     text.includes("superpowers:receiving-code-review") &&
                     text.includes("superpowers:finishing-a-development-branch") &&
-                    text.includes('read_skill({"skill_name":"systematic-debugging"})') &&
+                    text.includes('read_skill({"skill_name":"systematic-debugging","section":"outline"})') &&
                     text.includes("Otherwise investigate hypotheses sequentially") &&
                     text.includes("does not execute the stages server-side")) {
                     console.log("✅ prompts/get structured-debug returned an actionable interactive workflow");
@@ -173,6 +174,7 @@ server.stdout.on("data", (data) => {
                 const text = response.result?.messages?.[0]?.content?.text || "";
                 if (text.includes("Refactoring legacy authentication subsystem") &&
                     text.includes("Recommended Pipeline Focus:") &&
+                    text.includes('read_skill(skill_name, section="outline")') &&
                     text.includes("Pipeline 3 (Large Refactoring & System Migration)") &&
                     text.includes("New Feature Development") &&
                     text.includes("Structured Debugging") &&
