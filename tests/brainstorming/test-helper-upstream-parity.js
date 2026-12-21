@@ -58,14 +58,14 @@ test('full progression from MIN caps at MAX and never exceeds it', () => {
   let d = MIN_RECONNECT_MS;
   for (let i = 0; i < 10; i++) { d = nextReconnectDelay(d, MAX_RECONNECT_MS); seq.push(d); }
   assert.strictEqual(seq[0], 500);
-  assert.deepStrictEqual(seq.slice(0, 7), [500, 1000, 2000, 4000, 8000, 16000, 30000]);
+  assert.deepStrictEqual(seq.slice(0, 6), [500, 1000, 2000, 4000, 5000, 5000]);
   assert(seq.every(v => v <= MAX_RECONNECT_MS), 'never exceeds max');
-  assert.strictEqual(seq[seq.length - 1], 30000, 'settles at the cap');
+  assert.strictEqual(seq[seq.length - 1], 5000, 'settles at the cap');
 });
 
 test('exposes sane constants', () => {
   assert.strictEqual(MIN_RECONNECT_MS, 500);
-  assert.strictEqual(MAX_RECONNECT_MS, 30000);
+  assert.strictEqual(MAX_RECONNECT_MS, 5000);
   assert(TOMBSTONE_AFTER_MS >= 5000, 'tombstone grace is at least a few seconds');
 });
 
@@ -355,6 +355,15 @@ test('picking another single-select choice deselects a [data-choice] button that
   c.divA.click();
   assert.strictEqual(c.buttonChoice.classList.contains('selected'), false);
   assert.strictEqual(c.buttonChoice.getAttribute('aria-pressed'), 'false');
+});
+
+test('click feedback tells the user the selection was sent', () => {
+  const c = makeChoiceEnv();
+  c.boot();
+  c.divA.click();
+  const feedback = c.env.document.body.children.find((child) => child.id === 'bs-selection-feedback');
+  assert(feedback, 'selection feedback is visible');
+  assert.match(feedback.textContent, /Return to your coding agent/);
 });
 
 test('ignores keydown on native controls and editable descendants', () => {

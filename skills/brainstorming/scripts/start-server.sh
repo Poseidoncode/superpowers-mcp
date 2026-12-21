@@ -14,6 +14,8 @@
 #   --idle-timeout-minutes <n>  Shut down after n minutes idle (default 240 = 4h).
 #   --open                Auto-open the browser on the first screen (use only
 #                         after the user approves the visual companion).
+#   --allow-multiple      Keep an existing project session alive (default:
+#                         restart it so the project has one active companion).
 #   --foreground          Run server in the current terminal (no backgrounding).
 #   --background          Force background mode (overrides Codex auto-foreground).
 
@@ -30,6 +32,8 @@ require_flag_value() {
 PROJECT_DIR=""
 FOREGROUND="false"
 FORCE_BACKGROUND="false"
+ALLOW_MULTIPLE="false"
+START_LOCK_DIR=""
 BIND_HOST="${BRAINSTORM_HOST:-127.0.0.1}"
 URL_HOST="${BRAINSTORM_URL_HOST:-}"
 IDLE_TIMEOUT_MINUTES=""
@@ -57,6 +61,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --open)
       export BRAINSTORM_OPEN=1
+      shift
+      ;;
+    --allow-multiple)
+      ALLOW_MULTIPLE="true"
       shift
       ;;
     --foreground|--no-daemon)
@@ -158,6 +166,78 @@ fi
 # everything this script and the server create owner-only.
 umask 077
 
+release_start_lock() {
+  [[ -n "$START_LOCK_DIR" ]] || return 0
+  local owner=""
+  owner="$(cat "$START_LOCK_DIR/owner" 2>/dev/null || true)"
+  if [[ "$owner" == "$$" ]]; then
+    rm -f "$START_LOCK_DIR/owner"
+    rmdir "$START_LOCK_DIR" 2>/dev/null || true
+  fi
+  START_LOCK_DIR=""
+}
+trap release_start_lock EXIT
+
+# kill -0 reports EPERM for a live process owned by another user, so fall back
+# to ps, which can see every process.
+pid_alive() {
+  kill -0 "$1" 2>/dev/null || ps -p "$1" >/dev/null 2>&1
+}
+
+# Remove a stale lock without racing other waiters. rmdir-ing it in place could
+# delete a lock that another waiter has just re-created, so atomically rename it
+# away first and only discard it if it still holds the owner we saw. If we
+# grabbed a freshly created lock by mistake, put it back (mkdir is atomic, so we
+# never clobber a newer lock).
+reap_start_lock() {
+  local lock="$1" seen_owner="$2"
+  local grave="$lock.reap.$$"
+  mv "$lock" "$grave" 2>/dev/null || return 0
+  local got=""
+  got="$(cat "$grave/owner" 2>/dev/null || true)"
+  if [[ "$got" == "$seen_owner" ]]; then
+    rm -f "$grave/owner"
+    rmdir "$grave" 2>/dev/null || true
+  elif mkdir "$lock" 2>/dev/null; then
+    [[ -f "$grave/owner" ]] && mv "$grave/owner" "$lock/owner" 2>/dev/null
+    rmdir "$grave" 2>/dev/null || true
+  else
+    rm -rf "$grave"
+  fi
+}
+
+acquire_start_lock() {
+  local root="$1"
+  local deadline=$(( $(date +%s) + 20 ))
+  local lock="$root/.start-lock"
+  while true; do
+    if mkdir "$lock" 2>/dev/null; then
+      printf '%s\n' "$$" > "$lock/owner"
+      START_LOCK_DIR="$lock"
+      return 0
+    fi
+    local owner=""
+    owner="$(cat "$lock/owner" 2>/dev/null || true)"
+    if [[ ! "$owner" =~ ^[0-9]+$ ]]; then
+      if [[ "$(date +%s)" -ge "$deadline" ]]; then
+        reap_start_lock "$lock" "$owner"
+        continue
+      fi
+      sleep 0.1
+      continue
+    fi
+    if ! pid_alive "$owner"; then
+      reap_start_lock "$lock" "$owner"
+      continue
+    fi
+    if [[ "$(date +%s)" -ge "$deadline" ]]; then
+      echo '{"error": "Another brainstorm companion is still starting for this project"}'
+      return 1
+    fi
+    sleep 0.1
+  done
+}
+
 # Generate unique session directory. $PID plus seconds collide when two starts
 # share a second from one shell, so take the next free directory (mirror
 # start-server.ps1) using atomic mkdir without -p plus a suffix retry loop.
@@ -171,6 +251,21 @@ if [[ -n "$PROJECT_DIR" ]]; then
   export BRAINSTORM_PORT_FILE="${PROJECT_DIR}/.superpowers/brainstorm/.last-port"
   export BRAINSTORM_TOKEN_FILE="${PROJECT_DIR}/.superpowers/brainstorm/.last-token"
   mkdir -p "${PROJECT_DIR}/.superpowers/brainstorm" || { echo '{"error": "Failed to create brainstorm session directory"}'; exit 1; }
+  acquire_start_lock "${PROJECT_DIR}/.superpowers/brainstorm" || exit 1
+
+  # A project normally has one active companion. Stop only sessions that can
+  # prove their PID belongs to this server; stop-server.sh handles stale PID
+  # files and keeps the persistent session directory for later inspection.
+  if [[ "$ALLOW_MULTIPLE" != "true" ]]; then
+    for previous_session in "${PROJECT_DIR}/.superpowers/brainstorm"/*; do
+      [[ -d "$previous_session/state" ]] || continue
+      [[ -f "$previous_session/state/server.pid" || -f "$previous_session/state/server-info" ]] || continue
+      if ! "$SCRIPT_DIR/stop-server.sh" "$previous_session" >/dev/null 2>&1; then
+        echo '{"error": "Failed to stop the previous brainstorm companion"}'
+        exit 1
+      fi
+    done
+  fi
 fi
 
 while true; do
@@ -308,6 +403,23 @@ if [[ "$FOREGROUND" == "true" ]]; then
   env BRAINSTORM_DIR="$SESSION_DIR" BRAINSTORM_HOST="$BIND_HOST" BRAINSTORM_URL_HOST="$URL_HOST" BRAINSTORM_OWNER_PID="$OWNER_PID" node server.cjs "--brainstorm-server-id=$SERVER_ID" &
   SERVER_PID=$!
   echo "$SERVER_PID" > "$PID_FILE"
+  for _ in {1..150}; do
+    if [[ -f "$STATE_DIR/server-info" ]]; then
+      release_start_lock
+      break
+    fi
+    if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+      release_start_lock
+      wait "$SERVER_PID"
+      exit $?
+    fi
+    sleep 0.1
+  done
+  if [[ -n "$START_LOCK_DIR" ]]; then
+    echo '{"error": "Server failed to start within 15 seconds"}'
+    kill "$SERVER_PID" 2>/dev/null || true
+    exit 1
+  fi
   wait "$SERVER_PID"
   exit $?
 fi
@@ -322,9 +434,11 @@ echo "$SERVER_PID" > "$PID_FILE"
 # Wait for server-started message (check log file)
 for _ in {1..150}; do
   if grep -q "server-started" "$LOG_FILE" 2>/dev/null; then
-    # Verify server is still alive after a short window (catches process reapers)
+    # Verify the process survives a short handoff window. Process reapers
+    # (sandboxes, agent harnesses) kill background children shortly after the
+    # launcher returns, and server-started being logged does not rule that out.
     alive="true"
-    for _ in {1..20}; do
+    for _ in {1..10}; do
       if ! kill -0 "$SERVER_PID" 2>/dev/null; then
         alive="false"
         break
@@ -336,6 +450,7 @@ for _ in {1..150}; do
       exit 1
     fi
     grep "server-started" "$LOG_FILE" | head -1
+    release_start_lock
     exit 0
   fi
   sleep 0.1

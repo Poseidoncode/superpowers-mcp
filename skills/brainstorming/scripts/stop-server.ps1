@@ -119,11 +119,21 @@ if (Test-Path -LiteralPath $pidFile) {
     if ($resolvedSession) {
         $resolvedSession = [System.IO.Path]::GetFullPath($resolvedSession)
     }
-    if ($resolvedSession -and $resolvedSession.StartsWith($tempRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+    $isPersistentProjectSession = $false
+    if ($resolvedSession) {
+        $persistentMarker = "*$([System.IO.Path]::DirectorySeparatorChar).superpowers$([System.IO.Path]::DirectorySeparatorChar)brainstorm$([System.IO.Path]::DirectorySeparatorChar)*"
+        $isPersistentProjectSession = $resolvedSession -like $persistentMarker
+    }
+    if ($resolvedSession -and
+        $resolvedSession.StartsWith($tempRoot, [System.StringComparison]::OrdinalIgnoreCase) -and
+        -not $isPersistentProjectSession) {
         Remove-Item -LiteralPath $sessionDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 
     [pscustomobject]@{ status = "stopped" } | ConvertTo-Json -Compress
 } else {
+    if (Test-Path -LiteralPath $stateDir -PathType Container) {
+        Mark-Stopped "not_running"
+    }
     [pscustomobject]@{ status = "not_running" } | ConvertTo-Json -Compress
 }

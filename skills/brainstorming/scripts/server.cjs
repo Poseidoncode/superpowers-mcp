@@ -16,7 +16,8 @@ const MAX_WS_CLIENTS = 16;
 const WS_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const WS_FRAME_TIMEOUT_MS = 5000;
 // Screens are agent-generated HTML; cap how much of one we'll read/serve.
-const MAX_SCREEN_BYTES = 20 * 1024 * 1024;
+const MAX_SCREEN_BYTES = 5 * 1024 * 1024;
+const MAX_ASSET_BYTES = 20 * 1024 * 1024;
 // Cap the per-session events log (dropped oldest when exceeded).
 const MAX_EVENTS_FILE_BYTES = 1024 * 1024;
 const MAX_LOG_EVENT_BYTES = 4096;
@@ -462,7 +463,13 @@ function getNewestScreen() {
         if (!isRegularFileInsideContentDir(fp)) return null;
         try {
           const st = fs.statSync(fp);
-          if (!st.isFile() || st.size > MAX_SCREEN_BYTES) return null;
+          if (!st.isFile()) return null;
+          if (st.size > MAX_SCREEN_BYTES) {
+            // Say why the screen is skipped instead of silently showing an older one.
+            console.error('Skipping screen larger than ' + MAX_SCREEN_BYTES + ' bytes: ' + fp +
+              ' (put large images in /files/ assets instead)');
+            return null;
+          }
           return { path: fp, mtime: st.mtime.getTime() };
         } catch (e) {
           return null; // deleted between readdir and stat
@@ -583,6 +590,10 @@ function companionUrl() {
   return 'http://' + urlHostForHttp(URL_HOST) + ':' + PORT + '/?key=' + TOKEN;
 }
 
+function healthUrl() {
+  return 'http://' + urlHostForHttp(URL_HOST) + ':' + PORT + '/health?key=' + TOKEN;
+}
+
 function browserLauncherForPlatform(url, {
   platform = process.platform,
   osRelease = require('os').release(),
@@ -683,7 +694,9 @@ function handleRequest(req, res) {
     res.end(FORBIDDEN_PAGE);
     return;
   }
-  touchActivity(); // only authorized requests count as activity
+  // Only authorized requests count as activity. Health probes do not, otherwise
+  // a launcher or watchdog polling /health would keep an abandoned server alive.
+  if (!(req.method === 'GET' && pathnameOf(url) === '/health')) touchActivity();
 
   // Mirror the key into a cookie so same-origin subresources (/files/*) can
   // authenticate after bootstrap. HttpOnly keeps it away from page scripts; the
@@ -711,6 +724,10 @@ function handleRequest(req, res) {
 
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }, nonce));
     res.end(html);
+  } else if (req.method === 'GET' && pathname === '/health') {
+    const body = JSON.stringify({ ok: true, pid: process.pid });
+    res.writeHead(200, securityHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+    res.end(body);
   } else if (req.method === 'GET' && pathname === '/brand-logo.svg') {
     // Locally-generated brand mark; same-origin so img-src 'self' suffices.
     res.writeHead(200, securityHeaders({ 'Content-Type': 'image/svg+xml; charset=utf-8' }));
@@ -729,7 +746,7 @@ function handleRequest(req, res) {
     // check and the read, writeHead(200) was never sent and the 404 below is
     // legal. (Writing 200, then throwing and writing 404 in a catch would
     // itself throw ERR_HTTP_HEADERS_SENT and crash the process.)
-    const data = readContentFile(filePath, MAX_SCREEN_BYTES);
+    const data = readContentFile(filePath, MAX_ASSET_BYTES);
     if (data === null) {
       res.writeHead(404, securityHeaders());
       res.end('Not found');
@@ -1208,8 +1225,11 @@ function startServer() {
   const server = http.createServer(handleRequest);
   server.on('upgrade', handleUpgrade);
   ensureContentWatcher();
+  let shuttingDown = false;
 
   function shutdown(reason) {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log(JSON.stringify({ type: 'server-stopped', reason }));
     const infoFile = path.join(STATE_DIR, 'server-info');
     try { fs.unlinkSync(infoFile); } catch (e) { /* already gone or raced */ }
@@ -1224,10 +1244,16 @@ function startServer() {
     for (const socket of clients) {
       try { socket.destroy(); } catch (e) { /* already gone */ }
     }
-    server.close(() => process.exit(0));
+    const exitNow = () => {
+      for (const launcherStateFile of ['server.pid', 'server-instance-id']) {
+        try { fs.unlinkSync(path.join(STATE_DIR, launcherStateFile)); } catch (e) { /* absent in direct server tests */ }
+      }
+      process.exit(0);
+    };
+    server.close(exitNow);
     // Safety net: an in-flight HTTP connection (e.g. a slow /files/ download)
     // must not keep a shutting-down server alive indefinitely.
-    setTimeout(() => process.exit(0), 5000).unref();
+    setTimeout(exitNow, 5000).unref();
   }
 
   function ownerAlive() {
@@ -1242,6 +1268,8 @@ function startServer() {
     else ensureContentWatcher(); // self-heal the watcher if the dir was recreated
   }, LIFECYCLE_CHECK_MS);
   lifecycleCheck.unref();
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
 
   // Validate owner PID at startup. If it's already dead, the PID resolution
   // was wrong (common on WSL, Tailscale SSH, and cross-user scenarios).
@@ -1279,13 +1307,15 @@ function startServer() {
     const info = JSON.stringify({
       type: 'server-started', port: Number(PORT), host: HOST,
       url_host: URL_HOST, url: companionUrl(),
+      health_url: healthUrl(),
       screen_dir: CONTENT_DIR, state_dir: STATE_DIR, idle_timeout_ms: IDLE_TIMEOUT_MS
     });
-    console.log(info);
     // server-info embeds the key — keep it owner-only.
     if (!writePrivateFile(path.join(STATE_DIR, 'server-info'), info + '\n')) {
       throw new Error('Failed to write private server-info');
     }
+    // Log readiness only after state is readable by the launcher and agents.
+    console.log(info);
   }
 
   server.on('error', (err) => {

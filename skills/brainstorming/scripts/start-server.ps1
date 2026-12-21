@@ -1,6 +1,6 @@
 #!/usr/bin/env pwsh
 # Start the brainstorm server and output connection info.
-# Usage: ./start-server.ps1 [--project-dir <path>] [--host <loopback-host>] [--url-host <loopback-host>] [--foreground] [--background]
+# Usage: ./start-server.ps1 [--project-dir <path>] [--host <loopback-host>] [--url-host <loopback-host>] [--allow-multiple] [--foreground] [--background]
 
 $ErrorActionPreference = "Stop"
 
@@ -66,10 +66,70 @@ function Protect-PathForCurrentUser {
     }
 }
 
+$script:projectStartLock = $null
+$script:projectStartLockPath = ""
+
+function Release-ProjectStartLock {
+    if ($script:projectStartLock) {
+        try { $script:projectStartLock.Dispose() } catch {}
+        $script:projectStartLock = $null
+    }
+    if ($script:projectStartLockPath -and (Test-Path -LiteralPath $script:projectStartLockPath)) {
+        Remove-Item -LiteralPath $script:projectStartLockPath -Force -ErrorAction SilentlyContinue
+    }
+    $script:projectStartLockPath = ""
+}
+
+function Acquire-ProjectStartLock {
+    param([string]$Path)
+
+    $deadline = (Get-Date).AddSeconds(20)
+    while ($true) {
+        try {
+            $stream = [System.IO.File]::Open(
+                $Path,
+                [System.IO.FileMode]::CreateNew,
+                [System.IO.FileAccess]::Write,
+                [System.IO.FileShare]::None
+            )
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes([string]$PID + [Environment]::NewLine)
+            $stream.Write($bytes, 0, $bytes.Length)
+            $stream.Flush()
+            $script:projectStartLock = $stream
+            $script:projectStartLockPath = $Path
+            return
+        }
+        catch [System.IO.IOException], [System.UnauthorizedAccessException] {
+            # A crash leaves the lock pathname behind but closes the handle. If
+            # it can be exclusively opened now, it is stale and can be removed.
+            $stale = $null
+            try {
+                $stale = [System.IO.File]::Open(
+                    $Path,
+                    [System.IO.FileMode]::Open,
+                    [System.IO.FileAccess]::ReadWrite,
+                    [System.IO.FileShare]::None
+                )
+            }
+            catch {}
+            if ($stale) {
+                $stale.Dispose()
+                Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+                continue
+            }
+            if ((Get-Date) -ge $deadline) {
+                throw "Another brainstorm companion is still starting for this project"
+            }
+            Start-Sleep -Milliseconds 100
+        }
+    }
+}
+
 $scriptDir = Split-Path -Parent $PSCommandPath
 $projectDir = ""
 $foreground = $false
 $forceBackground = $false
+$allowMultiple = $false
 $bindHost = "127.0.0.1"
 if ($env:BRAINSTORM_HOST) { $bindHost = $env:BRAINSTORM_HOST }
 $urlHost = ""
@@ -100,6 +160,9 @@ for ($i = 0; $i -lt $args.Count; $i++) {
         }
         "--open" {
             $env:BRAINSTORM_OPEN = "1"
+        }
+        "--allow-multiple" {
+            $allowMultiple = $true
         }
         { $_ -eq "--foreground" -or $_ -eq "--no-daemon" } {
             $foreground = $true
@@ -176,6 +239,30 @@ if ($projectDir -ne "") {
     # already-open browser tab connected to the same URL with a valid cookie.
     $env:BRAINSTORM_PORT_FILE = Join-Path $brainstormRoot ".last-port"
     $env:BRAINSTORM_TOKEN_FILE = Join-Path $brainstormRoot ".last-token"
+    New-Item -ItemType Directory -Force -Path $brainstormRoot | Out-Null
+    try {
+        Acquire-ProjectStartLock -Path (Join-Path $brainstormRoot ".start-lock")
+    }
+    catch {
+        Write-JsonError $_.Exception.Message
+        exit 1
+    }
+    if (-not $allowMultiple -and (Test-Path -LiteralPath $brainstormRoot)) {
+        $stopScript = Join-Path $scriptDir "stop-server.ps1"
+        Get-ChildItem -LiteralPath $brainstormRoot -Directory -ErrorAction SilentlyContinue |
+            Where-Object {
+                (Test-Path -LiteralPath (Join-Path $_.FullName "state/server.pid")) -or
+                (Test-Path -LiteralPath (Join-Path $_.FullName "state/server-info"))
+            } |
+            ForEach-Object {
+                & $stopScript $_.FullName | Out-Null
+                if ($LASTEXITCODE -ne 0) {
+                    Release-ProjectStartLock
+                    Write-JsonError "Failed to stop the previous brainstorm companion"
+                    exit 1
+                }
+            }
+    }
 } else {
     $sessionId = $baseSessionId
     $sessionDir = Join-Path ([System.IO.Path]::GetTempPath()) "brainstorm-$sessionId"
@@ -299,6 +386,25 @@ if ($foreground) {
     $null = $process.Start()
     Set-Content -Path $pidFile -Value ([string]$process.Id) -NoNewline -Encoding ascii
     Protect-PathForCurrentUser -Path $pidFile
+    $deadline = (Get-Date).AddSeconds(15)
+    while ((Get-Date) -lt $deadline) {
+        if ($process.HasExited) {
+            Release-ProjectStartLock
+            exit $process.ExitCode
+        }
+        $infoFile = Join-Path $stateDir "server-info"
+        if (Test-Path -LiteralPath $infoFile) {
+            Release-ProjectStartLock
+            break
+        }
+        Start-Sleep -Milliseconds 100
+    }
+    if ($projectStartLock) {
+        Release-ProjectStartLock
+        Write-JsonError "Server failed to start within 15 seconds"
+        Stop-Process -Id $process.Id -ErrorAction SilentlyContinue
+        exit 1
+    }
     try {
         $process.WaitForExit()
         exit $process.ExitCode
@@ -326,6 +432,7 @@ $deadline = (Get-Date).AddSeconds(15)
 $reported = $false
 while ((Get-Date) -lt $deadline) {
     if ($process.HasExited) {
+        Release-ProjectStartLock
         Write-JsonError "Server exited before startup"
         exit 1
     }
@@ -334,12 +441,14 @@ while ((Get-Date) -lt $deadline) {
     $infoFile = Join-Path $stateDir "server-info"
     if (Test-Path -LiteralPath $infoFile) {
         Get-Content -LiteralPath $infoFile | Select-Object -First 1
+        Release-ProjectStartLock
         $reported = $true
         break
     }
 }
 
 if (-not $reported) {
+    Release-ProjectStartLock
     Write-JsonError "Server failed to start within 15 seconds"
     exit 1
 }

@@ -1,6 +1,6 @@
 (function() {
   const MIN_RECONNECT_MS = 500;
-  const MAX_RECONNECT_MS = 30000;
+  const MAX_RECONNECT_MS = 5000;
   const TOMBSTONE_AFTER_MS = 15000; // show the "paused" overlay after this long disconnected
 
   function nextReconnectDelay(current, max) {
@@ -20,6 +20,7 @@
   let disconnectedSince = null;
   let everConnected = false;
   let tombstoneShown = false;
+  let selectionFeedbackTimer = null;
 
   function websocketUrl() {
     const scheme = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
@@ -44,6 +45,27 @@
     const [text, color] = map[state] || map.disconnected;
     el.textContent = text;
     el.style.setProperty('--status-color', color);
+  }
+
+  function showSelectionFeedback(delivered) {
+    let el = document.getElementById('bs-selection-feedback');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'bs-selection-feedback';
+      el.setAttribute?.('role', 'status');
+      el.setAttribute?.('aria-live', 'polite');
+      el.style.cssText = 'position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);' +
+        'z-index:9999;max-width:min(90vw,520px);padding:.65rem 1rem;border-radius:999px;' +
+        'background:rgba(20,20,22,.94);color:#fff;font:500 .85rem system-ui,sans-serif;' +
+        'box-shadow:0 8px 28px rgba(0,0,0,.25);text-align:center';
+      if (document.body) document.body.appendChild(el);
+    }
+    el.style.display = 'block';
+    el.textContent = delivered
+      ? 'Selection sent. Return to your coding agent to continue.'
+      : 'Selection queued while reconnecting. Keep the tab open.';
+    if (selectionFeedbackTimer) clearTimeout(selectionFeedbackTimer);
+    selectionFeedbackTimer = setTimeout(() => { el.style.display = 'none'; }, 5000);
   }
 
   // Self-styled so it works on framed and full-document screens alike.
@@ -117,11 +139,13 @@
     event.timestamp = Date.now();
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(event));
+      return true;
     } else {
       eventQueue.push(event);
       // Bound the queue so a long disconnect can't grow memory without limit;
       // dropping the oldest events is fine — they're user clicks, not state.
       if (eventQueue.length > 200) eventQueue.shift();
+      return false;
     }
   }
 
@@ -151,12 +175,13 @@
     if (!target) return;
 
     if (typeof window.toggleSelect === 'function') window.toggleSelect(target);
-    sendEvent({
+    const delivered = sendEvent({
       type: 'click',
       text: target.textContent.trim(),
       choice: target.dataset.choice,
       id: target.id || null
     });
+    showSelectionFeedback(delivered);
   });
 
   // Activate non-native [data-choice] controls via Enter / Space

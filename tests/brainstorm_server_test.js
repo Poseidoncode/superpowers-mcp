@@ -243,6 +243,9 @@ async function run() {
         const { port, url } = info;
         const key = url.split("key=")[1];
         assert.ok(key && /^[0-9a-f]{64}$/.test(key), "server-info embeds a 64-hex key");
+        assert.ok(info.health_url && info.health_url.includes("/health?key="), "server-info embeds a health URL");
+        const health = await get(port, key, "/health?key=" + key);
+        report("authenticated health endpoint reports ready", health.status === 200 && JSON.parse(health.body).ok === true);
 
         // 1. Unauthenticated requests are rejected
         const unauth = await get(port, "wrongkey");
@@ -274,6 +277,14 @@ async function run() {
         fs.writeFileSync(path.join(sessionDir, "content", "asset.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
         const asset = await getWithCookie(port, key, "/files/asset.png");
         report("/files serves in-dir asset", asset.status === 200);
+        const largeAsset = "a".repeat(5 * 1024 * 1024 + 1024);
+        fs.writeFileSync(path.join(sessionDir, "content", "large-asset.bin"), largeAsset);
+        const servedLargeAsset = await getWithCookie(port, key, "/files/large-asset.bin");
+        report(
+            "local assets above screen limit remain downloadable",
+            servedLargeAsset.status === 200 && servedLargeAsset.body.length === largeAsset.length
+        );
+        fs.rmSync(path.join(sessionDir, "content", "large-asset.bin"), { force: true });
 
         // 5b. Brand logo is served locally — no third-party URL strings
         const logo = await getWithCookie(port, key, "/brand-logo.svg");
@@ -447,7 +458,7 @@ async function run() {
         );
         const huge = await getWithCookie(port, key, "/");
         report(
-            "oversized screen skipped (no crash, no 20MB serve)",
+            "oversized screen skipped (no crash, no unbounded serve)",
             huge.status === 200 && !huge.body.includes("x".repeat(500))
         );
 
@@ -493,6 +504,13 @@ async function run() {
             new Promise((r) => server.on("close", r)),
             new Promise((r) => setTimeout(r, 3000)),
         ]);
+        report(
+            "signal shutdown clears stale readiness state",
+            !fs.existsSync(path.join(sessionDir, "state", "server-info")) &&
+                !fs.existsSync(path.join(sessionDir, "state", "server.pid")) &&
+                !fs.existsSync(path.join(sessionDir, "state", "server-instance-id")) &&
+                fs.existsSync(path.join(sessionDir, "state", "server-stopped"))
+        );
         fs.rmSync(sessionDir, { recursive: true, force: true });
     }
 
@@ -616,6 +634,52 @@ async function run() {
         try { c.kill(); } catch (e) { /* already gone */ }
       }
       for (const d of allDirs) fs.rmSync(d, { recursive: true, force: true });
+    }
+
+    // 15. A slow graceful shutdown may leave the process alive after SIGTERM.
+    // Its launcher identity must remain available until the exit callback runs,
+    // otherwise stop-server.sh cannot safely escalate a stuck process.
+    const graceDir = fs.mkdtempSync(path.join(os.tmpdir(), "bsgrace."));
+    const grace = startServer(graceDir);
+    let heldSocket = null;
+    try {
+      const graceInfo = await waitForServerInfo(graceDir);
+      const pidFile = path.join(graceDir, "state", "server.pid");
+      const idFile = path.join(graceDir, "state", "server-instance-id");
+      fs.writeFileSync(pidFile, String(grace.pid), { mode: 0o600 });
+      fs.writeFileSync(idFile, "grace-" + "a".repeat(48), { mode: 0o600 });
+      heldSocket = net.connect(Number(graceInfo.port), "127.0.0.1");
+      await new Promise((resolve, reject) => {
+        heldSocket.once("connect", resolve);
+        heldSocket.once("error", reject);
+      });
+      heldSocket.write("GET /health HTTP/1.1\r\nHost: localhost\r\nX-Hold: ");
+      grace.kill("SIGTERM");
+      await new Promise((r) => setTimeout(r, 300));
+      let alive = false;
+      try { process.kill(grace.pid, 0); alive = true; } catch {}
+      report(
+        "signal shutdown preserves ownership while an unclosed server is alive",
+        !alive || (fs.existsSync(pidFile) && fs.existsSync(idFile))
+      );
+      if (heldSocket) {
+        heldSocket.destroy();
+        heldSocket = null;
+      }
+      if (alive) await waitForClose(grace);
+      report(
+        "signal shutdown removes ownership after process exit",
+        !fs.existsSync(pidFile) &&
+        !fs.existsSync(idFile) &&
+        fs.existsSync(path.join(graceDir, "state", "server-stopped"))
+      );
+    } finally {
+      if (heldSocket) heldSocket.destroy();
+      if (grace.exitCode === null && grace.signalCode === null) {
+        grace.kill("SIGKILL");
+        await waitForClose(grace);
+      }
+      fs.rmSync(graceDir, { recursive: true, force: true });
     }
 
     if (serverStderr.trim()) {

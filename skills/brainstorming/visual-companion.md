@@ -42,11 +42,14 @@ scripts/start-server.ps1 --project-dir C:\path\to\project --open
 
 # Returns: {"type":"server-started","port":52341,
 #           "url":"http://localhost:52341/?key=ab12…",
+#           "health_url":"http://localhost:52341/health?key=ab12…",
 #           "screen_dir":"/path/to/project/.superpowers/brainstorm/12345-1706000000/content",
 #           "state_dir":"/path/to/project/.superpowers/brainstorm/12345-1706000000/state"}
 ```
 
 Save `screen_dir` and `state_dir` from the response. With `--open`, the browser opens itself when you push the first screen — you don't need to ask the user to open it, but still share the URL as a fallback (headless/remote setups won't auto-open).
+
+Starting again in the same project stops the previously active companion first and reuses the persisted port and key. This keeps one Node process and one authoritative screen directory. Pass `--allow-multiple` only when independent simultaneous sessions are intentional.
 
 **The URL contains a session key (`?key=…`).** The server rejects any request
 without it, so always give the user the **complete** URL from the `url` field for
@@ -59,7 +62,7 @@ already-open tab stays connected; delete that file (with the server stopped)
 to force a fresh key. Without it, a new server invocation rotates the key and
 a restarted server requires the new URL.
 
-**Finding connection info:** The server writes its startup JSON to `$STATE_DIR/server-info`. If you launched the server in the background and didn't capture stdout, read that file to get the URL and port. When using `--project-dir`, check `<project>/.superpowers/brainstorm/` for the session directory.
+**Finding connection info:** The server writes its startup JSON to `$STATE_DIR/server-info`. If you launched the server in the background and didn't capture stdout, read that file to get the URL, `health_url`, and port. When using `--project-dir`, check `<project>/.superpowers/brainstorm/` for the session directory. Treat a startup record as live only when `health_url` responds with `{"ok":true,...}`.
 
 **Note:** Pass the project root as `--project-dir` so mockups persist in `.superpowers/brainstorm/` and survive server restarts. Without it, files go to `/tmp` and get cleaned up. Remind the user to add `.superpowers/` to `.gitignore` if it's not already there.
 
@@ -116,7 +119,7 @@ The `--url-host` value must also be a loopback hostname or address.
 ## The Loop
 
 1. **Check server is alive**, then **write HTML** to a new file in `screen_dir`:
-   - **Required: confirm the server is alive before referring to the URL or pushing a screen.** Check that `$STATE_DIR/server-info` exists and `$STATE_DIR/server-stopped` does not. If it has shut down, restart it with `start-server.sh` using the **same `--project-dir`** — it reuses the same port and session key (from `.last-token`), so an already-open tab keeps working; without `--project-dir` the key rotates, so share the new URL from `server-info` with the user. The server auto-exits after 4 hours idle (configurable with `--idle-timeout-minutes`).
+   - **Required: confirm the server is alive before referring to the URL or pushing a screen.** Request the `health_url` from `server-info` and require an `ok: true` response. A PID file or `server-info` alone is not proof: an abruptly terminated process can leave both. If health fails, run the matching stop script for the stale session, then restart with **the same `--project-dir`** — it reuses the same port and session key (from `.last-token`), so an already-open tab keeps working; without `--project-dir` the key rotates, so share the new URL from `server-info` with the user. The server auto-exits after 4 hours idle (configurable with `--idle-timeout-minutes`).
    - Use semantic filenames: `platform.html`, `visual-style.html`, `layout.html`
    - **Never reuse filenames** — each screen gets a fresh file
    - Use your file-creation tool — **never use cat/heredoc** (dumps noise into terminal)
@@ -125,7 +128,7 @@ The `--url-host` value must also be a loopback hostname or address.
 2. **Tell user what to expect and end your turn:**
    - Remind them of the URL (every step, not just first)
    - Give a brief text summary of what's on screen (e.g., "Showing 3 layout options for the homepage")
-   - Ask them to respond in the terminal: "Take a look and let me know what you think. Click to select an option if you'd like."
+   - Ask them to respond in the terminal: "Take a look and let me know what you think. Click to select an option, then send me a reply here so I can continue." A click is acknowledged in the browser as soon as it reaches or queues for the local server.
 
 3. **On your next turn** — after the user responds in the terminal:
    - Read `$STATE_DIR/events` if it exists — this contains the user's browser interactions (clicks, selections) as JSON lines
@@ -287,8 +290,8 @@ If `$STATE_DIR/events` doesn't exist, the user didn't interact with the browser 
 - **Explain the question on each page** — "Which layout feels more professional?" not just "Pick one"
 - **Iterate before advancing** — if feedback changes current screen, write a new version
 - **2-4 options max** per screen
-- **Use real content when it matters** — for a photography portfolio, use actual images (Unsplash). Placeholder content obscures design issues.
-- **Keep mockups simple** — focus on layout and structure, not pixel-perfect design
+- **Use real content when it matters** — download the approved asset into `screen_dir` and reference it as `/files/<name>`. The companion intentionally restricts images to same-origin assets, so external hosts such as Unsplash are blocked by CSP.
+- **Keep mockups simple** — focus on layout and structure, not pixel-perfect design. HTML screens are capped at 5 MB; serve larger images as local files.
 
 ## File Naming
 

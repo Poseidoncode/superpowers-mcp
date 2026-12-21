@@ -64,12 +64,13 @@ try {
     Assert-True (Test-Path -LiteralPath $tokenFile) "session key persisted to .last-token"
     Assert-True (((Get-Content -LiteralPath $tokenFile -Raw).Trim()) -eq $token) ".last-token holds the served session key"
 
-    # 3. stop: reports stopped, removes pid file and session dir
+    # 3. stop: reports stopped, removes pid file, and retains project session
     $out = & $stopScript $sessionDir.FullName
     Assert-ExitCode $LASTEXITCODE 0 "stop-server exits 0"
     Assert-True ((($out | Out-String) -match "stopped")) "stop reports status stopped"
     Assert-True (-not (Test-Path -LiteralPath $pidFile)) "pid file removed after stop"
-    Assert-True (-not (Test-Path -LiteralPath $sessionDir.FullName)) "session dir cleaned up after stop"
+    Assert-True (Test-Path -LiteralPath $sessionDir.FullName) "persistent project session dir retained after stop"
+    Assert-True (Test-Path -LiteralPath (Join-Path $stateDir "server-stopped")) "stopped state retained for diagnosis"
 
     # 4. stop on a missing session: exits 0, reports not_running
     $out = & $stopScript (Join-Path $root "no-such-session")
@@ -96,8 +97,8 @@ try {
         $envInfo = Get-Content -LiteralPath (Join-Path $envSessionDir.FullName "state/server-info") -Raw | ConvertFrom-Json
         Assert-True (([string]$envInfo.url) -match "127\.0\.0\.2") "env url host reaches the published url"
 
-        # A second start in the same project from this same host process: $PID is
-        # the invoking pwsh, so the session id must not collide with the live one.
+        # A second start replaces the active project companion so stale browser
+        # tabs and Node processes do not accumulate.
         $out = & $startScript --project-dir $envProject --host 127.0.0.1 --url-host 127.0.0.3 --background
         Assert-ExitCode $LASTEXITCODE 0 "explicit flags with env hosts exit 0"
         $flagLine = ($out | Select-Object -First 1)
@@ -111,7 +112,8 @@ try {
             $flagPidFile = Join-Path $flagSessionDir.FullName "state/server.pid"
             Assert-True (-not (Test-Path -LiteralPath $flagPidFile)) "flag-beats-env session stopped"
         }
-        Assert-True (Test-Path -LiteralPath (Join-Path $envSessionDir.FullName "state/server.pid")) "the first session survives a second start"
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $envSessionDir.FullName "state/server.pid"))) "the first session stops before a replacement starts"
+        Assert-True (Test-Path -LiteralPath (Join-Path $envSessionDir.FullName "state/server-stopped")) "the first session records its stopped state"
 
         $env:BRAINSTORM_HOST = "0.0.0.0"
         $badProject = Join-Path $root "bad-env-project"

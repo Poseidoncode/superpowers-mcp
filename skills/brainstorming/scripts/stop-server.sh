@@ -148,11 +148,16 @@ if [[ -f "$PID_FILE" ]]; then
   tmp_base="${TMPDIR:-/tmp}"
   tmp_root="$(cd "$tmp_base" 2>/dev/null && pwd -P || true)"
   resolved="$(cd "$SESSION_DIR" 2>/dev/null && pwd -P || true)"
-  if [[ -n "$tmp_root" && -n "$resolved" && "$resolved" == "$tmp_root/"* ]]; then
+  if [[ -n "$tmp_root" && -n "$resolved" &&
+        "$resolved" == "$tmp_root/"* &&
+        "$resolved" != *"/.superpowers/brainstorm/"* ]]; then
     rm -rf "$resolved"
   fi
 
   echo '{"status": "stopped"}'
 else
+  if [[ -d "$STATE_DIR" ]]; then
+    mark_stopped "not_running"
+  fi
   echo '{"status": "not_running"}'
 fi
