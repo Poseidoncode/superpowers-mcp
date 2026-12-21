@@ -11,7 +11,13 @@ const {
     isPlainObject,
     safeWriteConfig,
     runSetup,
+    serverLaunchCommand,
 } = require("../out/setup-runner.js");
+
+const packageVersion = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8")).version;
+const packageSpec = `superpowers-mcp@${packageVersion}`;
+const npxPackageArgs = ["-y", "--prefer-offline", packageSpec];
+const bunPackageArgs = [packageSpec];
 
 // Hermetic: CI runners (e.g. GitHub ubuntu) export XDG_CONFIG_HOME, which would
 // redirect every mocked-home config path away from the expected ~/.config layout.
@@ -350,11 +356,11 @@ it("should emit clean desktop import JSON without modifying client files", () =>
         const expectedCommand = process.platform === "win32"
             ? {
                 command: "cmd.exe",
-                args: ["/d", "/s", "/c", bun ? "bunx" : "npx", ...(bun ? ["superpowers-mcp"] : ["-y", "superpowers-mcp"])],
+                args: ["/d", "/s", "/c", bun ? "bunx" : "npx", ...(bun ? bunPackageArgs : npxPackageArgs)],
             }
             : {
                 command: bun ? "bunx" : "npx",
-                args: bun ? ["superpowers-mcp"] : ["-y", "superpowers-mcp"],
+                args: bun ? bunPackageArgs : npxPackageArgs,
             };
         assert.deepStrictEqual(json, { mcpServers: { superpowers: expectedCommand } });
     }
@@ -377,6 +383,35 @@ it("should emit clean desktop import JSON without modifying client files", () =>
         assert.strictEqual(resServer.stdout, "");
         assert.ok(resServer.stderr.includes("--print-config supports only --bun"));
     }
+});
+
+it("should pin and prefer cached runtime package resolutions", () => {
+    assert.deepStrictEqual(serverLaunchCommand("linux", false), {
+        command: "npx",
+        args: npxPackageArgs,
+    });
+    assert.deepStrictEqual(serverLaunchCommand("linux", true), {
+        command: "bunx",
+        args: bunPackageArgs,
+    });
+    assert.deepStrictEqual(serverLaunchCommand("win32", false), {
+        command: "cmd.exe",
+        args: ["/d", "/s", "/c", "npx", ...npxPackageArgs],
+    });
+});
+
+it("should give an actionable next step after setup", () => {
+    const { spawnSync } = require("child_process");
+    const cli = path.join(__dirname, "../out/setup.js");
+    const result = spawnSync(
+        process.execPath,
+        [cli, "setup", "--target", "cursor", "--dry-run"],
+        { encoding: "utf8" }
+    );
+    assert.strictEqual(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Next: review the preview/i);
+    assert.match(result.stdout, /restart or reload the client/i);
+    assert.match(result.stdout, /Use list_skills/i);
 });
 
 it("should create valid YAML structure from empty file", () => {
@@ -1084,7 +1119,7 @@ it("should correctly resolve paths for macOS, Windows, Linux", () => {
             assert.strictEqual(installed[0].status, "created");
             assert.ok(installed[0].path.endsWith(path.join(".openclaw", "openclaw.json")));
             const created = JSON.parse(fs.readFileSync(installed[0].path, "utf8"));
-            assert.deepStrictEqual(created.mcp.servers.superpowers, { command: "npx", args: ["-y", "superpowers-mcp"] });
+            assert.deepStrictEqual(created.mcp.servers.superpowers, { command: "npx", args: npxPackageArgs });
             const withOther = { mcp: { servers: { ...created.mcp.servers, other: { command: "other" } } }, gateway: { port: 18789 } };
             fs.writeFileSync(installed[0].path, JSON.stringify(withOther));
             const before = fs.readFileSync(installed[0].path, "utf8");
@@ -1171,7 +1206,7 @@ it("should correctly resolve paths for macOS, Windows, Linux", () => {
             const winEntry = JSON.parse(fs.readFileSync(winInstalled[0].path, "utf8")).mcpServers.superpowers;
             assert.deepStrictEqual(winEntry, {
                 command: "cmd.exe",
-                args: ["/d", "/s", "/c", "npx", "-y", "superpowers-mcp"],
+                args: ["/d", "/s", "/c", "npx", ...npxPackageArgs],
             });
             assert.strictEqual((await runSetup({
                 platform: "win32",
@@ -1188,7 +1223,7 @@ it("should correctly resolve paths for macOS, Windows, Linux", () => {
                 });
                 assert.strictEqual(launched.error, undefined, launched.error?.message);
                 assert.strictEqual(launched.status, 0, launched.stderr);
-                assert.strictEqual(launched.stdout.trim(), "-y superpowers-mcp");
+                assert.strictEqual(launched.stdout.trim(), npxPackageArgs.join(" "));
             }
             console.log("  ✅ PASS: Windows setup emits a directly spawnable npx wrapper command");
             passed++;
@@ -1372,7 +1407,7 @@ it("should correctly resolve paths for macOS, Windows, Linux", () => {
         assert.ok(kiloRes[0].path.endsWith(path.join(".config", "kilo", "kilo.jsonc")));
         const kiloContent = JSON.parse(fs.readFileSync(kiloRes[0].path, "utf8"));
         assert.strictEqual(kiloContent.mcp.superpowers.type, "local");
-        assert.deepStrictEqual(kiloContent.mcp.superpowers.command, ["npx", "-y", "superpowers-mcp"]);
+        assert.deepStrictEqual(kiloContent.mcp.superpowers.command, ["npx", ...npxPackageArgs]);
 
         const kiloAliasRes = await runSetup({
             platform: "darwin",

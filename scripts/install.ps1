@@ -56,6 +56,7 @@ if ($runner) {
     Write-Host "🚀 Running global setup via $runner..." -ForegroundColor Green
     # bunx takes no -y flag: passing one makes it look up a "-y" package and fail.
     if ($runner -eq "bunx") {
+        if (-not $Bun) { $argsList += "--bun" }
         & $runner superpowers-mcp setup @argsList
     } else {
         & $runner -y superpowers-mcp setup @argsList

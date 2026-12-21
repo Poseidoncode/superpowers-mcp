@@ -122,6 +122,11 @@ const setupRunnerConfig = {
     format: "cjs",
 };
 
+const packagedSetupRunnerConfig = {
+    ...setupRunnerConfig,
+    outfile: path.join(__dirname, "scripts", "setup-runner.js"),
+};
+
 async function build() {
     if (isWatch) {
         const contexts = await Promise.all([
@@ -131,6 +136,7 @@ async function build() {
             esbuild.context(guideSectionsConfig),
             esbuild.context(setupConfig),
             esbuild.context(setupRunnerConfig),
+            esbuild.context(packagedSetupRunnerConfig),
         ]);
         await Promise.all(contexts.map((ctx) => ctx.watch()));
         console.log("Watching for changes across all targets...");
@@ -142,6 +148,7 @@ async function build() {
             esbuild.build(guideSectionsConfig),
             esbuild.build(setupConfig),
             esbuild.build(setupRunnerConfig),
+            esbuild.build(packagedSetupRunnerConfig),
         ]);
 
         // Executable bits are set by the chmodPlugin onEnd hook above (covers both

@@ -2346,9 +2346,20 @@ export interface ServerLaunchCommand {
     args: string[];
 }
 
-function serverLaunchCommand(platform: string, useBun: boolean): ServerLaunchCommand {
+declare const __SUPERPOWERS_MCP_VERSION__: string;
+
+const PACKAGE_VERSION =
+    typeof __SUPERPOWERS_MCP_VERSION__ === "string" &&
+    __SUPERPOWERS_MCP_VERSION__ !== "0.0.0-unbundled"
+        ? __SUPERPOWERS_MCP_VERSION__
+        : "";
+const PACKAGE_SPEC = PACKAGE_VERSION ? `superpowers-mcp@${PACKAGE_VERSION}` : "superpowers-mcp";
+
+export function serverLaunchCommand(platform: string, useBun: boolean): ServerLaunchCommand {
     const runner = useBun ? "bunx" : "npx";
-    const packageArgs = useBun ? ["superpowers-mcp"] : ["-y", "superpowers-mcp"];
+    const packageArgs = useBun
+        ? [PACKAGE_SPEC]
+        : ["-y", "--prefer-offline", PACKAGE_SPEC];
     if (platform === "win32") {
         // npm/bunx install as .cmd/.ps1 shims on Windows. A .cmd file cannot be
         // spawned directly by Node without shell:true, while MCP clients must
@@ -2661,7 +2672,17 @@ export async function runSetupCli(argv = process.argv.slice(2)): Promise<void> {
             return;
         }
 
-        console.log(`🎉 Setup complete! ${successCount} environment(s) ready.`);
+        console.log(`🎉 Setup complete! ${successCount} environment(s) ready.\n`);
+        if (options.remove) {
+            console.log("Next: restart or reload the configured client so it drops the old MCP server.");
+        } else if (options.dryRun) {
+            console.log("Next: review the preview, then rerun without --dry-run to apply it.");
+            console.log("After applying, restart or reload the client, enable the Superpowers server if needed, and verify with: \"Use list_skills.\"");
+        } else {
+            console.log("Next: restart or reload the configured client and enable the Superpowers server if needed.");
+            console.log("Verify the connection by asking: \"Use list_skills to list the Superpowers skills.\"");
+            console.log("Then select the session-start prompt when the client exposes MCP prompts.");
+        }
     } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         console.error(`❌ Setup failed: ${msg}\n`);

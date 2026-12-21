@@ -8,8 +8,11 @@ const path = require("path");
 const fs = require("fs");
 
 const repoRoot = path.join(__dirname, "..");
-const compiledRunner = path.join(repoRoot, "out", "setup-runner.js");
+const devRunner = path.join(repoRoot, "out", "setup-runner.js");
+const packagedRunner = path.join(__dirname, "setup-runner.js");
+const compiledRunner = fs.existsSync(devRunner) ? devRunner : packagedRunner;
 const lockPath = path.join(repoRoot, "out", ".setup-build.lock");
+const usingPackagedRunner = compiledRunner === packagedRunner;
 
 const inputFiles = [
     path.join(repoRoot, "src", "setup-runner.ts"),
@@ -125,11 +128,12 @@ function lockIsStale() {
     }
 }
 
-// Help and dry-run never execute the runner, so they must not trigger a build.
+// Use the checked-in package runner for help/dry-run if no development bundle
+// exists; previews must execute the same code as real setup, never a stub.
 const cliArgs = process.argv.slice(2);
 const skipBuild = cliArgs.includes("--help") || cliArgs.includes("-h") || cliArgs.includes("--dry-run");
 
-if (!skipBuild && needsBuild()) {
+if (!skipBuild && !usingPackagedRunner && needsBuild()) {
     const { execFileSync } = require("child_process");
 
     const deadline = Date.now() + 60000;
@@ -178,28 +182,26 @@ let runner;
 try {
     runner = require(compiledRunner);
 } catch (loadErr) {
-    // Help and dry-run skip the build above, so the bundle may legitimately be
-    // missing here (fresh checkout). Serve those without the bundle — reading
-    // the version straight from package.json — instead of crashing on require.
-    // Any other case (a build was expected, or the bundle exists but is broken)
-    // rethrows: that is a genuine failure, not a skippable one.
-    if (require.main !== module || !skipBuild || fs.existsSync(compiledRunner)) {
+    // A damaged checkout may omit both runners. Help can degrade to a versioned
+    // usage message, but setup/dry-run must fail rather than claim success.
+    const isHelp = cliArgs.includes("--help") || cliArgs.includes("-h");
+    if (require.main !== module) {
         throw loadErr;
     }
+    if (!isHelp) {
+        console.error("Setup bundle is missing; restore scripts/setup-runner.js or install dependencies and run npm run build.");
+        process.exit(1);
+    }
+    if (fs.existsSync(compiledRunner)) throw loadErr;
     let pkgVersion = "unknown";
     try {
         pkgVersion = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8")).version || "unknown";
     } catch {
         // Keep "unknown".
     }
-    if (cliArgs.includes("--help") || cliArgs.includes("-h")) {
-        console.log(`\nSuperpowers MCP v${pkgVersion} - Targeted Global Setup`);
-        console.log("\nUsage:\n  superpowers-mcp setup --target <name> [options]\n");
-        console.log("The setup bundle (out/setup-runner.js) is not built yet;");
-        console.log("re-run without --help/--dry-run to build it, then use --help for full usage.\n");
-        process.exit(0);
-    }
-    console.log(`Superpowers MCP v${pkgVersion}: setup bundle is not built; re-run without --dry-run to build it first.`);
+    console.log(`\nSuperpowers MCP v${pkgVersion} - Targeted Global Setup`);
+    console.log("\nUsage:\n  superpowers-mcp setup --target <name> [options]\n");
+    console.log("The setup bundle is missing; restore scripts/setup-runner.js or install dependencies and run npm run build.\n");
     process.exit(0);
 }
 

@@ -38,6 +38,10 @@ if [ -n "$RUNNER" ]; then
     echo "🚀 Running global setup via $RUNNER..."
     # bunx takes no -y flag: passing one makes it look up a "-y" package and fail.
     if [ "$RUNNER" = "bunx" ]; then
+        case " $* " in
+            *" --bun "*) ;;
+            *) set -- "$@" --bun ;;
+        esac
         "$RUNNER" superpowers-mcp setup "$@"
     else
         "$RUNNER" -y superpowers-mcp setup "$@"
