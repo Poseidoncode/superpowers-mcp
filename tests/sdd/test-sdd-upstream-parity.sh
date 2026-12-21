@@ -1423,14 +1423,19 @@ PLAN
     (cd "$blocked" && git add plan.md && git "${git_id[@]}" commit -qm init)
     printf 'not a dir\n' > "$blocked/.superpowers"
     local blocked_start=$SECONDS blocked_elapsed
+    # The check is "exits promptly instead of hanging". MSYS process startup on
+    # Windows runners alone takes several seconds, so give it a wider window there
+    # (a real hang is still killed by the alarm and reported with rc 142/124).
+    local blocked_limit=2
+    case "$(uname -s 2>/dev/null)" in MINGW*|MSYS*|CYGWIN*) blocked_limit=30 ;; esac
     rc=0
     if command -v perl >/dev/null 2>&1; then
-        (cd "$blocked" && perl -e 'alarm 2; exec @ARGV' -- "$SDD_SCRIPTS/sdd-workspace" plan.md >/dev/null 2>&1) || rc=$?
+        (cd "$blocked" && perl -e 'alarm shift; exec @ARGV' -- "$blocked_limit" "$SDD_SCRIPTS/sdd-workspace" plan.md >/dev/null 2>&1) || rc=$?
     else
-        (cd "$blocked" && timeout 2 "$SDD_SCRIPTS/sdd-workspace" plan.md >/dev/null 2>&1) || rc=$?
+        (cd "$blocked" && timeout "$blocked_limit" "$SDD_SCRIPTS/sdd-workspace" plan.md >/dev/null 2>&1) || rc=$?
     fi
     blocked_elapsed=$((SECONDS - blocked_start))
-    if [[ "$rc" -eq 2 && "$blocked_elapsed" -lt 2 ]]; then
+    if [[ "$rc" -eq 2 && "$blocked_elapsed" -lt "$blocked_limit" ]]; then
         pass "blocked .superpowers regular file fails fast with exit 2 (${blocked_elapsed}s)"
     else
         fail "blocked .superpowers regular file fails fast with exit 2"
