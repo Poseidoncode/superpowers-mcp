@@ -453,6 +453,13 @@ for _ in {1..150}; do
     release_start_lock
     exit 0
   fi
+  # A dead process will never log server-started: report it now instead of
+  # waiting out the deadline. Re-check the log first, because the server may
+  # have started and exited between the grep above and this check.
+  if ! kill -0 "$SERVER_PID" 2>/dev/null && ! grep -q "server-started" "$LOG_FILE" 2>/dev/null; then
+    echo '{"error": "Server exited before startup"}'
+    exit 1
+  fi
   sleep 0.1
 done
 

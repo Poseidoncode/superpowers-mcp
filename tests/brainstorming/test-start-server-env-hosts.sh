@@ -109,7 +109,7 @@ assert_eq "empty BRAINSTORM_URL_HOST falls back to localhost" "$(json_field "$in
 # 6. A non-loopback bind is refused by the server's own guard.
 mkdir -p "$TMP/non-loopback"
 non_loopback_status=0
-env BRAINSTORM_HOST=0.0.0.0 "$START" --project-dir "$TMP/non-loopback" --background >/dev/null 2>&1 || non_loopback_status=$?
+non_loopback_output="$(env BRAINSTORM_HOST=0.0.0.0 "$START" --project-dir "$TMP/non-loopback" --background 2>/dev/null)" || non_loopback_status=$?
 if [ "$non_loopback_status" -ne 0 ]; then
   pass "non-loopback BRAINSTORM_HOST is refused (exit $non_loopback_status)"
 else
@@ -120,6 +120,8 @@ if grep -rqs "Refusing insecure" "$TMP/non-loopback" 2>/dev/null; then
 else
   fail "the refusal message is missing from the server log"
 fi
+# The launcher must notice the dead server, not wait out its 15-second deadline.
+assert_eq "an early exit is reported as such" "$(json_field "$non_loopback_output" error)" "Server exited before startup"
 
 echo
 echo "start-server host defaults: $PASS passed, $FAIL failed"
