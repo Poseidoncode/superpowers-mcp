@@ -1,7 +1,9 @@
 name: CI
 
+# Pull requests run through pull_request; a bare push trigger would test them twice.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -11,6 +13,7 @@ jobs:
   test:
     name: Tests (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
