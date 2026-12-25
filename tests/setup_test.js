@@ -570,6 +570,43 @@ it("should reject TOML shapes the updater cannot preserve safely", () => {
     );
 });
 
+it("should remove superpowers entries written directly under [mcp_servers]", () => {
+    const other = 'other.command = "keep"\n';
+    for (const entry of [
+        'superpowers = { command = "old", args = [] }\n',
+        'superpowers.command = "old"\nsuperpowers.args = []\nsuperpowers.env.TOKEN = "secret"\n',
+    ]) {
+        const removed = updateTomlConfig(`[mcp_servers]\n${entry}${other}`, "npx", [], true);
+        assert.strictEqual(removed, `[mcp_servers]\n${other}`);
+    }
+    const similar = '[mcp_servers]\nsuperpowers-x = { command = "keep" }\nsuperpowers2.command = "keep"\n';
+    assert.strictEqual(updateTomlConfig(similar, "npx", [], true), similar, "similar names are not ours");
+    assert.throws(
+        () => updateTomlConfig('[mcp_servers]\nsuperpowers.args = [\n  "a",\n]\n', "npx", [], true),
+        /spans multiple lines/
+    );
+});
+
+it("should never declare superpowers twice when adding to TOML", () => {
+    assert.throws(
+        () => updateTomlConfig('[mcp_servers]\nsuperpowers = { command = "old" }\n', "npx", []),
+        /inline entry under \[mcp_servers\]/
+    );
+    const dotted = updateTomlConfig('[mcp_servers]\nsuperpowers.env.A = "1"\n', "npx", ["x"]);
+    assert.ok(!dotted.includes("[mcp_servers.superpowers]"), "a dotted entry must be extended in place");
+    assert.ok(dotted.includes('superpowers.command = "npx"') && dotted.includes('superpowers.env.A = "1"'));
+    const quoted = updateTomlConfig('[mcp_servers.superpowers]\n"command" = "old"\n\'args\' = []\n', "npx", ["x"]);
+    assert.strictEqual(quoted, '[mcp_servers.superpowers]\ncommand = "npx"\nargs = ["x"]\n');
+});
+
+it("should remove detached TOML sub-tables and keep the comment above the next table", () => {
+    const existing =
+        '[mcp_servers.superpowers.env]\nA = "1"\n\n[mcp_servers.superpowers]\ncommand = "old"\n\n# my other server\n[mcp_servers.other]\ncommand = "keep"\n\n[mcp_servers.superpowers.extra]\nB = "2"\n';
+    const removed = updateTomlConfig(existing, "npx", [], true);
+    assert.ok(!removed.includes("superpowers"), `no sub-table may be orphaned: ${JSON.stringify(removed)}`);
+    assert.ok(removed.includes('# my other server\n[mcp_servers.other]\ncommand = "keep"\n'));
+});
+
 it("should create valid goose extensions structure from empty file", () => {
     const yaml = updateYamlConfig("", "npx", ["-y", "superpowers-mcp"], false, "goose");
     assert.ok(yaml.includes("extensions:"), "Must create extensions root");

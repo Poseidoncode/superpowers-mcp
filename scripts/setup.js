@@ -153,22 +153,13 @@ if (!skipBuild && !usingPackagedRunner && needsBuild()) {
     }
 
     if (owned) {
-        // Heartbeat: periodically refresh the lock mtime so concurrent waiters
-        // (30s stale threshold) do not steal it mid-build on slow machines.
-        const heartbeat = setInterval(() => {
-            try {
-                fs.utimesSync(lockPath, new Date(), new Date());
-            } catch {
-                // Best-effort; the build proceeds regardless.
-            }
-        }, 10000);
+        // No heartbeat is needed: waiters only steal a lock whose holder is dead.
         try {
             execFileSync(process.execPath, ["esbuild.js"], { cwd: repoRoot, stdio: "inherit" });
         } catch (e) {
             console.error("Failed to build out/setup-runner.js automatically:", e.message);
             process.exit(1);
         } finally {
-            clearInterval(heartbeat);
             releaseLock();
         }
     } else if (needsBuild()) {

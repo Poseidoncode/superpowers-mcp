@@ -1369,6 +1369,9 @@ function isQuotedManagedTableHeader(line: string): boolean {
 function parseTomlManagedAssignment(code: string): { key: "command" | "args"; value: string } | null {
     let i = 0;
     while (i < code.length && isTomlWhitespace(code[i])) i++;
+    // TOML allows quoted keys: `"command" = …` is the same key as `command = …`.
+    const quote = code[i] === '"' || code[i] === "'" ? code[i] : "";
+    i += quote.length;
     let key: "command" | "args" | null = null;
     if (code.startsWith("command", i)) {
         key = "command";
@@ -1378,6 +1381,10 @@ function parseTomlManagedAssignment(code: string): { key: "command" | "args"; va
         i += 4;
     } else {
         return null;
+    }
+    if (quote !== "") {
+        if (code[i] !== quote) return null;
+        i++;
     }
     while (i < code.length && isTomlWhitespace(code[i])) i++;
     if (i >= code.length || code[i] !== "=") return null;
@@ -1473,8 +1480,12 @@ function convertTomlLiterals(value: string): string {
     return out;
 }
 
-/** Direct-child `command` / `args` key lines (comment already split off). */
-const TOML_MANAGED_KEY = /^\s*(command|args)\s*=/;
+/**
+ * An entry for our server written directly under `[mcp_servers]`: either inline
+ * (`superpowers = {…}`, no capture) or dotted (`superpowers.command = …`,
+ * captures "."). Comment already split off.
+ */
+const TOML_SUPERPOWERS_CHILD_KEY = /^\s*(?:superpowers|"superpowers"|'superpowers')\s*(?:=|(\.))/;
 
 /**
  * True when a managed TOML value is still open at end-of-line (unclosed `[`/`{`
@@ -1596,21 +1607,64 @@ export function updateTomlConfig(existingContent: string, cmd: string, args: str
         return end;
     };
 
+    // `superpowers = {…}` / `superpowers.<key> = …` lines directly under [mcp_servers].
+    const parentHeader = lines.findIndex((line) => /^\s*\[\s*mcp_servers\s*\]\s*(?:#.*)?$/.test(line));
+    const childKeyIndexes: number[] = [];
+    let hasInlineEntry = false;
+    if (parentHeader !== -1) {
+        for (let i = parentHeader + 1; i < lines.length && !isTomlTableHeader(lines[i]); i++) {
+            const match = TOML_SUPERPOWERS_CHILD_KEY.exec(splitTomlComment(lines[i])[0]);
+            if (!match) continue;
+            childKeyIndexes.push(i);
+            if (match[1] === undefined) hasInlineEntry = true;
+        }
+    }
+
     if (remove) {
-        const ranges = [...headerIndexes, ...arrayHeaderIndexes]
-            .map((start) => [start, blockEnd(start)] as const)
-            .sort((a, b) => a[0] - b[0]);
-        if (ranges.length === 0) return existingContent;
         const dropped = new Set<number>();
-        for (const [start, end] of ranges) {
+        for (const i of childKeyIndexes) {
+            const [code] = splitTomlComment(lines[i]);
+            if (tomlValueContinuesOnNextLine(code.slice(code.indexOf("=") + 1))) {
+                throw new Error(
+                    "Cannot safely update TOML: a superpowers entry under [mcp_servers] spans multiple lines. Put it on a single line and re-run."
+                );
+            }
+            dropped.add(i);
+        }
+        for (let start = 0; start < lines.length; start++) {
+            // Sub-tables may sit apart from their parent. One left behind would
+            // still declare the server, but without a command.
+            const isOwned =
+                TOML_SUPERPOWERS_HEADER.test(lines[start]) ||
+                TOML_SUPERPOWERS_ARRAY_HEADER.test(lines[start]) ||
+                TOML_SUPERPOWERS_SUBTABLE.test(lines[start]) ||
+                TOML_SUPERPOWERS_ARRAY_SUBTABLE.test(lines[start]);
+            if (!isOwned || dropped.has(start)) continue;
+            let end = blockEnd(start);
+            // Comments after the last key describe whatever follows our block
+            // (usually the next table), so they are the user's: keep them.
+            let lastKey = end - 1;
+            while (lastKey > start && /^\s*(?:#|$)/.test(lines[lastKey])) lastKey--;
+            for (let i = lastKey + 1; i < end; i++) {
+                if (lines[i].trim() !== "") end = i;
+            }
             for (let i = start; i < end; i++) dropped.add(i);
         }
+        if (dropped.size === 0) return existingContent;
         return withEol(lines.filter((_, i) => !dropped.has(i)).join("\n"));
     }
 
     if (arrayHeaderIndexes.length > 0) {
         throw new Error(
             "Cannot safely update TOML: [[mcp_servers.superpowers]] is an array-of-tables, which cannot coexist with a [mcp_servers.superpowers] table. Remove it first."
+        );
+    }
+
+    if (hasInlineEntry) {
+        // Appending a [mcp_servers.superpowers] table beside it would declare the
+        // name twice, which makes the whole file invalid TOML.
+        throw new Error(
+            "Cannot safely update TOML: superpowers is an inline entry under [mcp_servers]. Remove it first (setup --remove) or convert it to a [mcp_servers.superpowers] table."
         );
     }
 
@@ -1650,13 +1704,7 @@ export function updateTomlConfig(existingContent: string, cmd: string, args: str
     // appending a [mcp_servers.superpowers] table would duplicate the definition
     // (invalid TOML), so update the dotted keys in place instead.
     if (headerIndexes.length === 0) {
-        let dottedHeader = -1;
-        for (let i = 0; i < lines.length; i++) {
-            if (/^\s*\[\s*mcp_servers\s*\]\s*(?:#.*)?$/.test(lines[i])) {
-                dottedHeader = i;
-                break;
-            }
-        }
+        const dottedHeader = parentHeader;
         if (dottedHeader !== -1) {
             const dottedEnd = blockEnd(dottedHeader);
             const dottedIndexes: Record<string, number> = {};
@@ -1683,7 +1731,8 @@ export function updateTomlConfig(existingContent: string, cmd: string, args: str
                     dottedComments[keyMatch[1]] = comment;
                 }
             }
-            if (Object.keys(dottedIndexes).length > 0) {
+            // Any dotted key (even only `superpowers.env.X`) already declares the table.
+            if (childKeyIndexes.length > 0) {
                 if (!dottedHasDuplicate &&
                     dottedValues["command"] === normTomlValue(JSON.stringify(cmd)) &&
                     dottedValues["args"] === normTomlValue(JSON.stringify(args))) {
@@ -1762,7 +1811,7 @@ export function updateTomlConfig(existingContent: string, cmd: string, args: str
     let inserted = false;
     for (let i = header + 1; i < childrenEnd; i++) {
         const [code] = splitTomlComment(lines[i]);
-        if (TOML_MANAGED_KEY.test(code)) {
+        if (parseTomlManagedAssignment(code)) {
             if (!inserted) {
                 out.push(...body);
                 inserted = true;
@@ -1918,11 +1967,11 @@ export function updateJsonConfig(
             const desired = customConfig ? { ...customConfig } : { command: cmd, args: args };
             container["superpowers"] = mergeServerEntry(container["superpowers"], desired, formatType);
         }
-    const updatedNested = stringifyJsonWithEol(json, existingContent);
-    if (parsedSnapshot !== null && JSON.stringify(json) === parsedSnapshot) {
-        return existingContent;
-    }
-    if (hadJsoncSyntax && updatedNested !== existingContent) {
+        const updatedNested = stringifyJsonWithEol(json, existingContent);
+        if (parsedSnapshot !== null && JSON.stringify(json) === parsedSnapshot) {
+            return existingContent;
+        }
+        if (hadJsoncSyntax && updatedNested !== existingContent) {
             process.stderr.write(
                 "[superpowers-mcp] Warning: JSONC comments/trailing commas in the existing config were removed while updating it (the file is rewritten as plain JSON).\n"
             );
