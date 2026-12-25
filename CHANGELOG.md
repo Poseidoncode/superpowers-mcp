@@ -13,6 +13,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > and fork-only breaking changes cannot use the major number, so they are flagged in these notes. Versions up to 6.7.0
 > used the earlier independent numbering.
 
+### Added
+
+- `list_skills` and `read_skill` declare read-only MCP tool annotations, so clients that honor them can treat both
+  tools as safe to call.
+
+### Fixed
+
+- A skill added while the server is running now resolves on the first lookup. Previously the first lookup after the
+  cache revalidation interval could report the new skill as unknown.
+- Resource and prompt reads keep the "Skills directory path was replaced; restart the MCP server." message instead of
+  hiding it behind a generic error. Unknown tool and prompt names are clipped before being echoed back.
+- `start-server.sh` in background mode reports `Server exited before startup` as soon as the companion server dies,
+  matching `start-server.ps1`, instead of waiting 15 seconds and reporting a timeout.
+- Codex setup no longer writes an invalid `config.toml` when `superpowers` already exists under `[mcp_servers]` as an
+  inline table (now refused with instructions) or only as `superpowers.env.*` keys, or when `command` / `args` are quoted.
+- Codex `--remove` now removes inline, dotted and detached sub-table entries instead of reporting "not configured" or
+  leaving a server without a command, and keeps a comment written above the next table.
+
+### Security
+
+- Raised the `hono` override floor to 4.13.28 (GHSA-fchq-xxfc-3c5m, low). It is a build-time transitive dependency and
+  is not part of the shipped bundle.
+
 ## [7.1.2] - 2026-12-22
 
 Setup, brainstorming-companion and routing fixes. No change to tool names, schemas or the Node 20 minimum.
