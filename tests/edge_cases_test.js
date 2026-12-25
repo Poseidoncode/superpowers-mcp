@@ -503,6 +503,29 @@ async function runEdgeCaseTests() {
         }
         console.log("  ✅ Test 15 Passed!");
 
+        // Test 16: a skill added after the first scan resolves on the first lookup.
+        console.log("\n▶ Test 16: findSkill sees a newly added skill on the first call after revalidation");
+        {
+            const rootDir = path.join(tmpSkillsDir, "added-skill-root");
+            const addSkill = (name) => {
+                fs.mkdirSync(path.join(rootDir, name), { recursive: true });
+                fs.writeFileSync(
+                    path.join(rootDir, name, "SKILL.md"),
+                    `---\nname: ${name}\ndescription: ${name}\n---\nbody\n`,
+                    "utf-8"
+                );
+            };
+            addSkill("first-skill");
+            const addManager = new SkillsManager(rootDir);
+            await addManager.listSkills();
+            addSkill("second-skill");
+            await new Promise((resolve) => setTimeout(resolve, CACHE_REVALIDATE_MS + 200));
+            const found = await addManager.findSkill("second-skill");
+            assert.strictEqual(found && found.name, "second-skill", "the first lookup must not use a stale map");
+            fs.rmSync(rootDir, { recursive: true, force: true });
+        }
+        console.log("  ✅ Test 16 Passed!");
+
         console.log("\n🎉 ALL EDGE CASE & SECURITY UNIT TESTS PASSED!");
     } finally {
         if (fs.existsSync(tmpSkillsDir)) {

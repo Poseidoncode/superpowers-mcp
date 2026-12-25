@@ -187,11 +187,6 @@ function truncateSkillBodyForClient(body: string, maxChars: number = MAX_INLINE_
     );
 }
 
-/**
- * Rejects a skill name that could address something other than a scanned skill
- * directory. Shared by the resource reader and the read_skill tool so both
- * surfaces accept and refuse exactly the same names.
- */
 function isSkillsRootChangedError(err: unknown): boolean {
     return Boolean(err && typeof err === "object" && (err as { code?: string }).code === "EROOTCHANGED");
 }
@@ -262,6 +257,11 @@ async function withReferenceIndex(skillName: string, skillPath: string, body: st
     }
 }
 
+/**
+ * Rejects a skill name that could address something other than a scanned skill
+ * directory. Shared by the resource reader and the read_skill tool so both
+ * surfaces accept and refuse exactly the same names.
+ */
 function isUnsafeSkillName(name: string): boolean {
     return (
         name === "" ||
@@ -464,6 +464,10 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
             ],
         };
     } catch (readErr: unknown) {
+        // Already client-safe (e.g. root replaced: tells the user to restart).
+        if (readErr instanceof McpError) {
+            throw readErr;
+        }
         const detail = readErr instanceof Error ? readErr.message : String(readErr);
         process.stderr.write(`[superpowers-mcp] Failed to read resource "${clipForEcho(uri)}": ${detail}\n`);
         if ((readErr as { code?: string }).code === "ENOENT") {
@@ -570,24 +574,10 @@ async function deriveReviewFile(requested: string, reportFile: string, briefFile
 // Prompts
 // ---------------------------------------------------------------------------
 
-// Placeholder alternation patterns are derived from a tiny, fixed set of keys, so
-// the pattern source strings can be memoised instead of rebuilt on every prompt
-// request. A fresh RegExp is constructed per call: sharing one `/g` RegExp across
-// renders would share its mutable lastIndex state.
-const placeholderRegexCache = new Map<string, string>();
-
-function compilePlaceholderRegex(pattern: string): RegExp {
-    const cached = placeholderRegexCache.get(pattern);
-    if (cached !== undefined) {
-        return new RegExp(cached, "g");
-    }
-    // Bounded cache: the key set is fixed by the caller, so eviction is only a
-    // safety net against unbounded growth if that ever changes.
-    if (placeholderRegexCache.size >= 64) {
-        placeholderRegexCache.clear();
-    }
-    placeholderRegexCache.set(pattern, pattern);
-    return new RegExp(pattern, "g");
+// Appendix entries document a placeholder (`- `[TOKEN]` — what it holds`) and are
+// never substituted.
+function isAppendixEntry(line: string): boolean {
+    return /^\s*-\s+`\[.+\]`\s+\S/.test(line);
 }
 
 function interpolateTemplate(template: string, replacements: Record<string, string | undefined>): string {
@@ -610,9 +600,8 @@ function interpolateTemplate(template: string, replacements: Record<string, stri
         .sort((a, b) => b.length - a.length)
         .map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
         .join("|");
-    const regex = compilePlaceholderRegex(pattern);
+    const regex = new RegExp(pattern, "g");
     const substitute = (text: string): string => {
-        regex.lastIndex = 0;
         return text.replace(regex, (matched) => {
             const val = replacements[matched];
             return val !== undefined && val !== "" ? String(val) : matched;
@@ -622,7 +611,6 @@ function interpolateTemplate(template: string, replacements: Record<string, stri
     // accepted token (`- `[FINDINGS]` — what it holds`); substituting there renames
     // the token to the caller's value. A backticked token opening a list item occurs
     // only in that appendix, so it is the discriminator.
-    const isAppendixEntry = (line: string): boolean => /^\s*-\s+`\[.+\]`\s+\S/.test(line);
     return template
         .split("\n")
         .map((line) => (isAppendixEntry(line) ? line : substitute(line)))
@@ -644,7 +632,6 @@ function appliedInterpolations(template: string, replacements: Record<string, st
     const applied = new Set<string>();
     // 與 interpolateTemplate 使用相同的行過濾視角：附錄條目行（`**Placeholders:**`
     // 下方 `- `[TOKEN]` …` 形式的說明行）不做代換，因此也不能計入已套用。
-    const isAppendixEntry = (line: string): boolean => /^\s*-\s+`\[.+\]`\s+\S/.test(line);
     const interpolatable = template
         .split("\n")
         .filter((line) => !isAppendixEntry(line))
@@ -946,6 +933,9 @@ server.setRequestHandler(GetPromptRequestSchema, async (request) => {
             }
             return truncateSkillBodyForClient(content);
         } catch (fileErr: unknown) {
+            if (fileErr instanceof McpError) {
+                throw fileErr;
+            }
             const detail = fileErr instanceof Error ? fileErr.message : String(fileErr);
             process.stderr.write(`[superpowers-mcp] Failed to load prompt template "${relPath}": ${detail}\n`);
             // 回傳給客戶端的訊息刻意不帶 detail：它可能內含檔案系統絕對路徑等
@@ -1294,7 +1284,7 @@ Use \`read_skill(skill_name, section="outline")\` to inspect a skill before star
         };
     }
 
-    throw new McpError(ErrorCode.InvalidParams, `Unknown prompt: ${promptName}`);
+    throw new McpError(ErrorCode.InvalidParams, `Unknown prompt: ${clipForEcho(promptName)}`);
 });
 
 // ---------------------------------------------------------------------------
@@ -1310,6 +1300,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             {
                 name: "list_skills",
                 description: "List available Superpowers skills with their descriptions.",
+                annotations: { readOnlyHint: true, openWorldHint: false },
                 inputSchema: {
                     type: "object",
                     properties: {},
@@ -1319,6 +1310,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             {
                 name: "read_skill",
                 description: "Read a Superpowers skill (instructions, checklists, patterns) before attempting the task it covers. For large skills call with section=\"outline\" first, then load only the sections the current step needs.",
+                annotations: { readOnlyHint: true, openWorldHint: false },
                 inputSchema: {
                     type: "object",
                     properties: {
@@ -1574,7 +1566,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         }
     }
 
-    throw new McpError(ErrorCode.InvalidParams, `Unknown tool: ${name}`);
+    throw new McpError(ErrorCode.InvalidParams, `Unknown tool: ${clipForEcho(name)}`);
 });
 
 // ---------------------------------------------------------------------------

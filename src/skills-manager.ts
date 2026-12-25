@@ -108,7 +108,12 @@ export class SkillsManager {
         return this.foldRootRealpath(a) === this.foldRootRealpath(b);
     }
 
-    private async assertSkillsRootUnchanged(): Promise<void> {
+    /**
+     * @param invalidateOnChange pass false from inside a scan: the scan is about to
+     * read the current tree anyway, and invalidating would bump scanEpoch and make
+     * the scan discard its own result.
+     */
+    private async assertSkillsRootUnchanged(invalidateOnChange = true): Promise<void> {
         try {
             const current = await fs.realpath(this.skillsPath);
             const rootStat = await fs.stat(current);
@@ -133,6 +138,7 @@ export class SkillsManager {
             }
             const metadata = { mtimeMs: rootStat.mtimeMs, ctimeMs: rootStat.ctimeMs };
             if (
+                invalidateOnChange &&
                 this.trustedRootMetadata &&
                 (metadata.mtimeMs !== this.trustedRootMetadata.mtimeMs ||
                     metadata.ctimeMs !== this.trustedRootMetadata.ctimeMs)
@@ -503,7 +509,7 @@ export class SkillsManager {
      * 的 mtime，不會改變上層目錄的 mtime；只看目錄會漏掉描述變更。
      */
     private async computeSkillSignature(): Promise<string | null> {
-        await this.assertSkillsRootUnchanged();
+        await this.assertSkillsRootUnchanged(false);
         // 指紋 = root 實路徑 + 每個候選的 lstat(連結身分) + SKILL.md stat(內容身分)。
         // dev/ino/size/mtimeMs/ctimeMs 全量比對；刻意不含 mode，避免 chmod 觸發全量重掃。
         const describe = async (target: string): Promise<string> => {
@@ -802,8 +808,11 @@ export class SkillsManager {
         // 永遠走 listSkills() 重驗證：熱路徑直接回傳快取，但仍驗證根目錄身分，
         // 冷路徑只花一次目錄指紋即可確認未變更；只在 !cachedSkills 時掃描會
         // 讓描述/檔案變更在熱路徑過期前不可見，且與 listSkills 快取語義分叉。
-        await this.listSkills();
-        const found = this.skillMap.get(trimmed.toLowerCase());
+        const skills = await this.listSkills();
+        const key = trimmed.toLowerCase();
+        // A scan superseded mid-flight (e.g. by a watcher event) returns its list but
+        // does not commit skillMap, so fall back to the list that was just read.
+        const found = this.skillMap.get(key) ?? skills.find((skill) => skill.name.toLowerCase() === key);
         return found ? this.cloneSkill(found) : undefined;
     }
 
